@@ -1,0 +1,129 @@
+<main class="owner-content">
+  <header class="owner-heading">
+    <h1>{{ 'OWNER_ACCOMMODATIONS.TITLE' | translate }}</h1>
+    <a mat-button routerLink="/auth/logout">{{ 'PUBLIC.NAV.LOGOUT' | translate }}</a>
+  </header>
+
+  <section class="panel" aria-labelledby="create-draft-title">
+    <h2 id="create-draft-title">{{ 'OWNER_ACCOMMODATIONS.NEW_DRAFT' | translate }}</h2>
+
+    @if (lookupsLoading()) {
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'OWNER_ACCOMMODATIONS.LOADING_LOOKUPS' | translate" />
+    }
+    @if (lookupsError()) {
+      <p class="error" role="alert">{{ lookupsError() }}</p>
+      <button mat-button type="button" (click)="loadLookups()">{{ 'OWNER_ACCOMMODATIONS.RETRY' | translate }}</button>
+    }
+
+    @if (lookups(); as data) {
+      @if (!data.cities.length) {
+        <p role="status">{{ 'OWNER_ACCOMMODATIONS.CITY_CATALOG_UNAVAILABLE' | translate }}</p>
+      }
+      <form [formGroup]="form" #draftForm="ngForm" (ngSubmit)="save(draftForm)">
+        <div class="form-fields">
+          <mat-form-field appearance="outline" class="name-field">
+            <mat-label>{{ 'OWNER_ACCOMMODATIONS.NAME' | translate }}</mat-label>
+            <input matInput formControlName="name" maxlength="160" autocomplete="off" />
+            <mat-error><app-fit-field-error [control]="form.controls.name" /></mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'OWNER_ACCOMMODATIONS.CITY' | translate }}</mat-label>
+            <mat-select formControlName="cityId">
+              @for (city of data.cities; track city.id) {
+                <mat-option [value]="city.id">{{ city.name }}</mat-option>
+              }
+            </mat-select>
+            <mat-error><app-fit-field-error [control]="form.controls.cityId" /></mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'OWNER_ACCOMMODATIONS.TYPE' | translate }}</mat-label>
+            <mat-select formControlName="accommodationTypeId">
+              @for (type of data.accommodationTypes; track type.id) {
+                <mat-option [value]="type.id">{{ type.name }}</mat-option>
+              }
+            </mat-select>
+            <mat-error><app-fit-field-error [control]="form.controls.accommodationTypeId" /></mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'OWNER_ACCOMMODATIONS.CAPACITY' | translate }}</mat-label>
+            <input matInput type="number" min="1" step="1" formControlName="capacity" />
+            <mat-error><app-fit-field-error [control]="form.controls.capacity" /></mat-error>
+          </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'OWNER_ACCOMMODATIONS.PRICE' | translate }}</mat-label>
+            <input matInput type="number" min="0.01" step="0.01" formControlName="baseNightlyPrice" />
+            <span matTextSuffix>&nbsp;KM</span>
+            <mat-error><app-fit-field-error [control]="form.controls.baseNightlyPrice" /></mat-error>
+          </mat-form-field>
+        </div>
+
+        <button mat-flat-button type="submit" [disabled]="saving() || !data.cities.length">
+          {{ (saving() ? 'OWNER_ACCOMMODATIONS.SAVING' : 'OWNER_ACCOMMODATIONS.SAVE') | translate }}
+        </button>
+
+        @if (saveError()) {
+          <p class="error" role="alert">{{ saveError() }}</p>
+        }
+        @if (saved()) {
+          <p class="success" role="status">{{ 'OWNER_ACCOMMODATIONS.SAVED' | translate }}</p>
+        }
+      </form>
+    }
+  </section>
+
+  <section class="panel" aria-labelledby="accommodation-list-title" [attr.aria-busy]="listLoading()">
+    <h2 id="accommodation-list-title">{{ 'OWNER_ACCOMMODATIONS.LIST' | translate }}</h2>
+    @if (listLoading()) {
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="'OWNER_ACCOMMODATIONS.LOADING_LIST' | translate" />
+    }
+    @if (listError()) {
+      <p class="error" role="alert">{{ listError() }}</p>
+      <button mat-button type="button" (click)="loadPage(page()?.currentPage ?? 1, page()?.pageSize ?? 10)">
+        {{ 'OWNER_ACCOMMODATIONS.RETRY' | translate }}
+      </button>
+    }
+    @if (page(); as list) {
+      @if (list.items.length) {
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">{{ 'OWNER_ACCOMMODATIONS.NAME' | translate }}</th>
+                <th scope="col">{{ 'OWNER_ACCOMMODATIONS.CITY' | translate }}</th>
+                <th scope="col">{{ 'OWNER_ACCOMMODATIONS.TYPE' | translate }}</th>
+                <th scope="col">{{ 'OWNER_ACCOMMODATIONS.CAPACITY' | translate }}</th>
+                <th scope="col">{{ 'OWNER_ACCOMMODATIONS.PRICE' | translate }}</th>
+                <th scope="col">{{ 'OWNER_ACCOMMODATIONS.STATUS_LABEL' | translate }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of list.items; track item.id) {
+                <tr>
+                  <th scope="row">{{ item.name }}</th>
+                  <td>{{ cityNames().get(item.cityId) ?? '—' }}</td>
+                  <td>{{ item.accommodationTypeName }}</td>
+                  <td>{{ item.capacity }}</td>
+                  <td>{{ item.baseNightlyPrice | number:'1.2-2' }} KM</td>
+                  <td><span class="status">{{ ('OWNER_ACCOMMODATIONS.STATUS.' + item.publicationStatus) | translate }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        @if (list.totalPages > 1) {
+          <mat-paginator
+            [length]="list.totalItems"
+            [pageIndex]="list.currentPage - 1"
+            [pageSize]="list.pageSize"
+            [hidePageSize]="true"
+            [disabled]="listLoading()"
+            [attr.aria-label]="'OWNER_ACCOMMODATIONS.LIST' | translate"
+            (page)="changePage($event)"
+          />
+        }
+      } @else if (!listLoading()) {
+        <p class="empty">{{ 'OWNER_ACCOMMODATIONS.EMPTY' | translate }}</p>
+      }
+    }
+  </section>
+</main>

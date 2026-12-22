@@ -3,6 +3,31 @@
     "TITLE": "Welcome to our app",
     "DESCRIPTION": "This is an example of localization."
   },
+  "OWNER_ACCOMMODATIONS": {
+    "TITLE": "My accommodations",
+    "NEW_DRAFT": "Add an accommodation draft",
+    "NAME": "Accommodation name",
+    "CITY": "City",
+    "TYPE": "Accommodation type",
+    "CAPACITY": "Number of guests",
+    "PRICE": "Price per night",
+    "SAVE": "Save draft",
+    "SAVING": "Saving draft…",
+    "SAVED": "Draft saved.",
+    "RETRY": "Try again",
+    "LIST": "Accommodations",
+    "EMPTY": "You have no accommodations yet.",
+    "LOADING_LOOKUPS": "Loading cities and accommodation types",
+    "CITY_CATALOG_UNAVAILABLE": "You can save a draft once the city catalog is available.",
+    "LOADING_LIST": "Loading accommodations",
+    "STATUS_LABEL": "Status",
+    "STATUS": {
+      "Draft": "Draft",
+      "Published": "Published",
+      "Withdrawn": "Withdrawn",
+      "Archived": "Archived"
+    }
+  },
   "AUTH": {
     "LOGIN": {
       "TITLE": "Login",

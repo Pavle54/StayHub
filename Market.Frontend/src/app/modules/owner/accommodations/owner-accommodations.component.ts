@@ -1,0 +1,126 @@
+import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, FormGroupDirective, Validators } from '@angular/forms';
+import { PageEvent } from '@angular/material/paginator';
+import { Subscription } from 'rxjs';
+import {
+  AccommodationLookups,
+  OwnerAccommodation,
+  OwnerAccommodationsApiService,
+} from '../../../api-services/accommodations/owner-accommodations-api.service';
+import { applyServerErrors } from '../../../core/forms/server-errors';
+import { AppValidators } from '../../../core/forms/validators';
+import { getErrorMessage } from '../../../core/interceptors/error-logging-interceptor.service';
+import { PageResult } from '../../../core/models/paging/page-result';
+import { SharedModule } from '../../shared/shared-module';
+
+@Component({
+  selector: 'app-owner-accommodations',
+  imports: [SharedModule, RouterLink],
+  templateUrl: './owner-accommodations.component.html',
+  styleUrl: './owner-accommodations.component.scss',
+})
+export class OwnerAccommodationsComponent implements OnInit {
+  private readonly api = inject(OwnerAccommodationsApiService);
+  private readonly destroyRef = inject(DestroyRef);
+  private listRequest?: Subscription;
+
+  protected readonly lookups = signal<AccommodationLookups | null>(null);
+  protected readonly cityNames = computed(() =>
+    new Map(this.lookups()?.cities.map(city => [city.id, city.name] as const)));
+  protected readonly page = signal<PageResult<OwnerAccommodation> | null>(null);
+  protected readonly listLoading = signal(false);
+  protected readonly lookupsLoading = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly saved = signal(false);
+  protected readonly listError = signal('');
+  protected readonly lookupsError = signal('');
+  protected readonly saveError = signal('');
+
+  protected readonly form = new FormGroup({
+    name: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(160)],
+    }),
+    cityId: new FormControl<number | null>(null, Validators.required),
+    accommodationTypeId: new FormControl<number | null>(null, Validators.required),
+    capacity: new FormControl<number | null>(null, [
+      Validators.required, Validators.min(1), Validators.max(2147483647), AppValidators.integer,
+    ]),
+    baseNightlyPrice: new FormControl<number | null>(null, [
+      Validators.required, Validators.min(0.01), AppValidators.maxDecimals(2),
+    ]),
+  });
+
+  ngOnInit(): void {
+    this.loadLookups();
+    this.loadPage(1, 10);
+  }
+
+  protected loadLookups(): void {
+    this.lookupsError.set('');
+    this.lookupsLoading.set(true);
+    this.api.getLookups().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (data) => {
+        this.lookups.set(data);
+        this.lookupsLoading.set(false);
+      },
+      error: (error) => {
+        this.lookupsError.set(getErrorMessage(error));
+        this.lookupsLoading.set(false);
+      },
+    });
+  }
+
+  protected loadPage(page: number, pageSize: number): void {
+    this.listRequest?.unsubscribe();
+    this.listError.set('');
+    this.listLoading.set(true);
+    this.listRequest = this.api.list(page, pageSize).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (data) => {
+        this.page.set(data);
+        this.listLoading.set(false);
+      },
+      error: (error) => {
+        this.listError.set(getErrorMessage(error));
+        this.listLoading.set(false);
+      },
+    });
+  }
+
+  protected changePage(event: PageEvent): void {
+    this.loadPage(event.pageIndex + 1, event.pageSize);
+  }
+
+  protected save(draftForm: FormGroupDirective): void {
+    if (this.saving() || !this.lookups()?.cities.length) return;
+
+    this.saved.set(false);
+    this.saveError.set('');
+    this.form.markAllAsTouched();
+
+    const { name, cityId, accommodationTypeId, capacity, baseNightlyPrice } = this.form.getRawValue();
+    if (this.form.invalid || cityId === null || accommodationTypeId === null ||
+        capacity === null || baseNightlyPrice === null) return;
+
+    this.saving.set(true);
+    this.form.disable();
+    this.api.createDraft({
+      name: name.trim(), cityId, accommodationTypeId, capacity, baseNightlyPrice,
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.form.enable();
+        draftForm.resetForm();
+        this.saving.set(false);
+        this.saved.set(true);
+        this.loadPage(1, this.page()?.pageSize ?? 10);
+      },
+      error: (error) => {
+        this.form.enable();
+        this.saveError.set(applyServerErrors(this.form, error));
+        this.saving.set(false);
+      },
+    });
+  }
+}

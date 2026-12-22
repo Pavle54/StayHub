@@ -1,5 +1,6 @@
 ﻿using Market.Domain.Entities.Finance;
 using Market.Domain.Entities.Sales;
+using Market.Domain.Entities.Accommodations;
 
 namespace Market.Application.Abstractions;
 
@@ -12,6 +13,9 @@ public interface IAppDbContext
     DbSet<MarketUserEntity> Users { get; }
     DbSet<RefreshTokenEntity> RefreshTokens { get; }
     DbSet<PasswordResetTokenEntity> PasswordResetTokens { get; }
+
+    DbSet<AccommodationEntity> Accommodations { get; }
+    DbSet<AccommodationTypeEntity> AccommodationTypes { get; }
 
     DbSet<OrderEntity> Orders{ get; }
     DbSet<OrderItemEntity> OrderItems { get; }

@@ -1,5 +1,6 @@
 ﻿using Market.API.Filters;
 using Market.Application.Abstractions;
+using Market.API.Authorization;
 using Market.Infrastructure.Common;
 using Market.Shared.Constants;
 using Market.Shared.Dtos;
@@ -109,7 +110,12 @@ public static class DependencyInjection
             o.AddPolicy(PolicyNames.Admin, policy => policy
                 .RequireAuthenticatedUser()
                 .RequireClaim("is_admin", "true"));
+
+            o.AddPolicy(PolicyNames.AccommodationOwner, policy => policy
+                .RequireAuthenticatedUser()
+                .AddRequirements(new AccommodationOwnerRequirement()));
         });
+        services.AddScoped<IAuthorizationHandler, AccommodationOwnerAuthorizationHandler>();
 
         // Swagger with Bearer auth
         services.AddEndpointsApiExplorer();

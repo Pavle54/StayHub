@@ -23,6 +23,14 @@ const routes: Routes = [
       import('./modules/client/client-module').then(m => m.ClientModule)
   },
   {
+    path: 'owner/accommodations',
+    canActivate: [myAuthGuard],
+    data: myAuthData({ requireAuth: true }),
+    loadComponent: () =>
+      import('./modules/owner/accommodations/owner-accommodations.component')
+        .then(m => m.OwnerAccommodationsComponent),
+  },
+  {
     path: '',
     loadChildren: () =>
       import('./modules/public/public-module').then(m => m.PublicModule)
