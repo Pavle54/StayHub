@@ -1,6 +1,7 @@
 ﻿using Market.Application.Abstractions;
 using Market.Domain.Entities.Finance;
 using Market.Domain.Entities.Sales;
+using Market.Domain.Entities.Locations; 
 
 namespace Market.Infrastructure.Database;
 
@@ -18,6 +19,9 @@ public partial class DatabaseContext : DbContext, IAppDbContext
 
     public DbSet<CurrencyEntity> Currencies => Set<CurrencyEntity>();
     public DbSet<ExchangeRateEntity> ExchangeRates => Set<ExchangeRateEntity>();
+
+    public DbSet<CountryEntity> Countries => Set<CountryEntity>();
+    public DbSet<CityEntity> Cities => Set<CityEntity>();
 
     private readonly TimeProvider _clock;
     public DatabaseContext(DbContextOptions<DatabaseContext> options, TimeProvider clock) : base(options)

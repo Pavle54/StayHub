@@ -1,5 +1,6 @@
 ﻿using Market.Domain.Entities.Finance;
 using Market.Domain.Entities.Sales;
+using Market.Domain.Entities.Locations;
 
 namespace Market.Application.Abstractions;
 
@@ -18,6 +19,9 @@ public interface IAppDbContext
 
     DbSet<CurrencyEntity> Currencies { get; }
     DbSet<ExchangeRateEntity> ExchangeRates { get; }
+
+    DbSet<CountryEntity> Countries { get; }
+    DbSet<CityEntity> Cities { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct);
 }
