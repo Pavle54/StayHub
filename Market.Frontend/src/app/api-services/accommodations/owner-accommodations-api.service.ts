@@ -1,0 +1,48 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { environment } from '../../../environments/environment';
+import { CreatedResponse } from '../../core/models/created-response';
+import { PageResult } from '../../core/models/paging/page-result';
+
+export interface AccommodationLookupItem {
+  id: number;
+  name: string;
+}
+
+export interface AccommodationLookups {
+  cities: AccommodationLookupItem[];
+  accommodationTypes: AccommodationLookupItem[];
+}
+
+export interface CreateAccommodationDraft {
+  name: string;
+  cityId: number;
+  accommodationTypeId: number;
+  capacity: number;
+  baseNightlyPrice: number;
+}
+
+export interface OwnerAccommodation extends CreateAccommodationDraft {
+  id: number;
+  accommodationTypeName: string;
+  publicationStatus: 'Draft' | 'Published' | 'Withdrawn' | 'Archived';
+}
+
+@Injectable({ providedIn: 'root' })
+export class OwnerAccommodationsApiService {
+  private readonly http = inject(HttpClient);
+  private readonly url = `${environment.apiUrl}/api/owner/accommodations`;
+
+  list(page: number, pageSize: number) {
+    const params = new HttpParams().set('paging.page', page).set('paging.pageSize', pageSize);
+    return this.http.get<PageResult<OwnerAccommodation>>(this.url, { params });
+  }
+
+  getLookups() {
+    return this.http.get<AccommodationLookups>(`${this.url}/lookups`);
+  }
+
+  createDraft(draft: CreateAccommodationDraft) {
+    return this.http.post<CreatedResponse>(this.url, draft);
+  }
+}

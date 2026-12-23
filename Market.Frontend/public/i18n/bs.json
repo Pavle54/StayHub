@@ -3,6 +3,31 @@
     "TITLE": "Dobrodošli u našu aplikaciju",
     "DESCRIPTION": "Ovo je primjer lokalizacije."
   },
+  "OWNER_ACCOMMODATIONS": {
+    "TITLE": "Moji smještaji",
+    "NEW_DRAFT": "Dodaj smještaj kao nacrt",
+    "NAME": "Naziv smještaja",
+    "CITY": "Grad",
+    "TYPE": "Vrsta smještaja",
+    "CAPACITY": "Broj gostiju",
+    "PRICE": "Cijena po noći",
+    "SAVE": "Sačuvaj nacrt",
+    "SAVING": "Spremanje nacrta…",
+    "SAVED": "Nacrt je spremljen.",
+    "RETRY": "Pokušaj ponovo",
+    "LIST": "Lista smještaja",
+    "EMPTY": "Još nemaš smještaja.",
+    "LOADING_LOOKUPS": "Učitavanje gradova i vrsta smještaja",
+    "CITY_CATALOG_UNAVAILABLE": "Spremanje nacrta bit će dostupno kada se učita katalog gradova.",
+    "LOADING_LIST": "Učitavanje smještaja",
+    "STATUS_LABEL": "Status",
+    "STATUS": {
+      "Draft": "Nacrt",
+      "Published": "Objavljen",
+      "Withdrawn": "Povučen",
+      "Archived": "Arhiviran"
+    }
+  },
   "AUTH": {
     "LOGIN": {
       "TITLE": "Prijava",

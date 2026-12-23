@@ -1,6 +1,8 @@
 ﻿using Market.Domain.Entities.Finance;
 using Market.Domain.Entities.Locations;
 
+using Market.Domain.Entities.Accommodations;
+
 namespace Market.Infrastructure.Database.Seeders;
 
 /// <summary>
@@ -16,7 +18,16 @@ public static class StaticDataSeeder
     public static void Seed(ModelBuilder modelBuilder)
     {
         SeedCurrencies(modelBuilder);
+        SeedAccommodationTypes(modelBuilder);
         SeedLocations(modelBuilder);
+    }
+
+    private static void SeedAccommodationTypes(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<AccommodationTypeEntity>().HasData(
+            new AccommodationTypeEntity { Id = 1, Name = "Apartman", CreatedAtUtc = SeedDateUtc },
+            new AccommodationTypeEntity { Id = 2, Name = "Kuća", CreatedAtUtc = SeedDateUtc },
+            new AccommodationTypeEntity { Id = 3, Name = "Soba", CreatedAtUtc = SeedDateUtc });
     }
 
     /// <summary>

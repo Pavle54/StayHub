@@ -1,5 +1,6 @@
 ﻿using Market.Application.Abstractions;
 using Market.Domain.Entities.Finance;
+using Market.Domain.Entities.Accommodations;
 using Market.Domain.Entities.Sales;
 using Market.Domain.Entities.Locations; 
 
@@ -13,6 +14,9 @@ public partial class DatabaseContext : DbContext, IAppDbContext
     public DbSet<MarketUserEntity> Users => Set<MarketUserEntity>();
     public DbSet<RefreshTokenEntity> RefreshTokens => Set<RefreshTokenEntity>();
     public DbSet<PasswordResetTokenEntity> PasswordResetTokens => Set<PasswordResetTokenEntity>();
+
+    public DbSet<AccommodationEntity> Accommodations => Set<AccommodationEntity>();
+    public DbSet<AccommodationTypeEntity> AccommodationTypes => Set<AccommodationTypeEntity>();
 
     public DbSet<OrderEntity> Orders => Set<OrderEntity>();
     public DbSet<OrderItemEntity> OrderItems => Set<OrderItemEntity>();
