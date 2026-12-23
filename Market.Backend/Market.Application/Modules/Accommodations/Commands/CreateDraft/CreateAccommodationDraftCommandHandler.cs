@@ -5,8 +5,7 @@ namespace Market.Application.Modules.Accommodations.Commands.CreateDraft;
 
 public sealed class CreateAccommodationDraftCommandHandler(
     IAppDbContext db,
-    IAppCurrentUser currentUser,
-    IAccommodationCityCatalog? cityCatalog = null)
+    IAppCurrentUser currentUser)
     : IRequestHandler<CreateAccommodationDraftCommand, int>
 {
     public async Task<int> Handle(CreateAccommodationDraftCommand request, CancellationToken ct)
@@ -14,10 +13,7 @@ public sealed class CreateAccommodationDraftCommandHandler(
         var ownerId = currentUser.UserId
             ?? throw new MarketUnauthorizedException("Korisnik nije prijavljen.");
 
-        if (cityCatalog is null)
-            throw new ValidationException([new ValidationFailure(nameof(request.CityId), "Katalog gradova trenutno nije dostupan.")]);
-
-        if (!await cityCatalog.ContainsCityAsync(request.CityId, ct))
+        if (!await db.Cities.AnyAsync(city => city.Id == request.CityId, ct))
             throw new ValidationException([new ValidationFailure(nameof(request.CityId), "Odabrani grad nije dostupan.")]);
 
         if (!await db.AccommodationTypes.AnyAsync(type => type.Id == request.AccommodationTypeId, ct))

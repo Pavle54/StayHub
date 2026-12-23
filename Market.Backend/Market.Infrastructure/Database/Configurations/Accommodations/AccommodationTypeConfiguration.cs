@@ -7,6 +7,9 @@ public sealed class AccommodationTypeConfiguration : IEntityTypeConfiguration<Ac
     public void Configure(EntityTypeBuilder<AccommodationTypeEntity> b)
     {
         b.ToTable("AccommodationTypes");
-        b.Property(x => x.Name).HasMaxLength(80);
+        b.Property(x => x.Name).HasMaxLength(AccommodationTypeEntity.Constraints.NameMaxLength);
+        b.HasIndex(x => x.Name)
+            .IsUnique()
+            .HasFilter("[IsDeleted] = 0");
     }
 }

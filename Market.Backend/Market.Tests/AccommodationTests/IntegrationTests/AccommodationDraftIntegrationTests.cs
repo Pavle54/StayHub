@@ -1,13 +1,10 @@
 using Market.Application.Common;
-using Market.Application.Modules.Accommodations;
-using Market.Application.Modules.Auth.Commands.Login;
 using Market.Application.Modules.Accommodations.Queries;
 using Market.Domain.Entities.Accommodations;
+using Market.Domain.Entities.Locations;
 using Market.Shared.Dtos;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
 
 namespace Market.Tests.AccommodationTests.IntegrationTests;
@@ -19,15 +16,15 @@ public sealed class AccommodationDraftIntegrationTests(CustomWebApplicationFacto
     private const string FirstOwner = "vlasnik1@stayhub.test";
     private const string SecondOwner = "vlasnik2@stayhub.test";
     private const string DemoPassword = "StayHubDemo123!";
-    private const int TestCityId = 101;
+    private const int SarajevoId = 1;
 
     [Fact]
     public async Task Create_saves_a_draft_and_its_address_for_the_signed_in_owner()
     {
-        using var app = WithTestCityCatalog();
-        using var owner = await SignInOwnerAsync(app);
+        using var owner = await factory.GetAuthenticatedClientAsync(FirstOwner, DemoPassword);
         var lookups = await owner.GetFromJsonAsync<AccommodationLookupsDto>($"{Route}/lookups");
-        var city = Assert.Single(lookups!.Cities);
+        var city = Assert.Single(lookups!.Cities, city => city.Id == SarajevoId);
+        Assert.Equal("Sarajevo", city.Name);
         var type = Assert.Single(lookups.AccommodationTypes, x => x.Name == "Apartman");
 
         using var created = await owner.PostAsJsonAsync(Route, new
@@ -50,7 +47,7 @@ public sealed class AccommodationDraftIntegrationTests(CustomWebApplicationFacto
         Assert.Equal(type.Id, saved.AccommodationTypeId);
         Assert.Equal(89.50m, saved.BaseNightlyPrice);
 
-        await using var scope = app.Services.CreateAsyncScope();
+        await using var scope = factory.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<DatabaseContext>();
         var address = await db.Set<AccommodationAddressEntity>().SingleAsync(x => x.AccommodationId == saved.Id);
         Assert.Equal(city.Id, address.CityId);
@@ -62,12 +59,11 @@ public sealed class AccommodationDraftIntegrationTests(CustomWebApplicationFacto
     [Fact]
     public async Task Owner_list_and_details_exclude_other_owners_drafts()
     {
-        using var app = WithTestCityCatalog();
-        using var owner = await SignInOwnerAsync(app);
-        using var otherOwner = await SignInOwnerAsync(app, SecondOwner);
+        using var owner = await factory.GetAuthenticatedClientAsync(FirstOwner, DemoPassword);
+        using var otherOwner = await factory.GetAuthenticatedClientAsync(SecondOwner, DemoPassword);
         var name = $"Nacrt {Guid.NewGuid():N}";
         using var created = await owner.PostAsJsonAsync(Route,
-            new { Name = name, CityId = TestCityId, AccommodationTypeId = 1, Capacity = 2, BaseNightlyPrice = 50m });
+            new { Name = name, CityId = SarajevoId, AccommodationTypeId = 1, Capacity = 2, BaseNightlyPrice = 50m });
         created.EnsureSuccessStatusCode();
 
         var ownList = await owner.GetFromJsonAsync<PageResult<OwnerAccommodationDto>>(Route);
@@ -98,36 +94,40 @@ public sealed class AccommodationDraftIntegrationTests(CustomWebApplicationFacto
     }
 
     [Fact]
-    public async Task Draft_requires_a_city_from_the_catalog()
+    public async Task Deleted_cities_are_excluded_from_lookups_and_rejected_for_drafts()
     {
         using var owner = await factory.GetAuthenticatedClientAsync(FirstOwner, DemoPassword);
-        var lookups = await owner.GetFromJsonAsync<AccommodationLookupsDto>($"{Route}/lookups");
-        Assert.Empty(lookups!.Cities);
-        Assert.NotEmpty(lookups.AccommodationTypes);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<DatabaseContext>();
+        var deletedCity = new CityEntity { Name = $"Grad {Guid.NewGuid():N}", CountryId = 1 };
+        db.Cities.Add(deletedCity);
+        await db.SaveChangesAsync();
+        db.Cities.Remove(deletedCity);
+        await db.SaveChangesAsync();
 
-        var name = $"Nacrt bez kataloga {Guid.NewGuid():N}";
+        var lookups = await owner.GetFromJsonAsync<AccommodationLookupsDto>($"{Route}/lookups");
+        Assert.DoesNotContain(lookups!.Cities, city => city.Id == deletedCity.Id);
+
+        var name = $"Nacrt s obrisanim gradom {Guid.NewGuid():N}";
         using var response = await owner.PostAsJsonAsync(Route,
-            new { Name = name, CityId = TestCityId, AccommodationTypeId = 1, Capacity = 2, BaseNightlyPrice = 50m });
+            new { Name = name, CityId = deletedCity.Id, AccommodationTypeId = 1, Capacity = 2, BaseNightlyPrice = 50m });
         var error = await response.Content.ReadFromJsonAsync<ErrorDto>();
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains(error!.Errors!, entry => entry.Field == "cityId");
-        await using var scope = factory.Services.CreateAsyncScope();
-        var db = scope.ServiceProvider.GetRequiredService<DatabaseContext>();
         Assert.False(await db.Accommodations.AnyAsync(x => x.Name == name));
     }
 
     [Theory]
-    [InlineData("  ", TestCityId, 1, 3, 90.00, "name")]
-    [InlineData("Nacrt", TestCityId, 1, 0, 90.00, "capacity")]
-    [InlineData("Nacrt", TestCityId, 1, 3, 1.001, "baseNightlyPrice")]
+    [InlineData("  ", SarajevoId, 1, 3, 90.00, "name")]
+    [InlineData("Nacrt", SarajevoId, 1, 0, 90.00, "capacity")]
+    [InlineData("Nacrt", SarajevoId, 1, 3, 1.001, "baseNightlyPrice")]
     [InlineData("Nacrt", 99999, 1, 3, 90.00, "cityId")]
-    [InlineData("Nacrt", TestCityId, 99999, 3, 90.00, "accommodationTypeId")]
+    [InlineData("Nacrt", SarajevoId, 99999, 3, 90.00, "accommodationTypeId")]
     public async Task Invalid_draft_returns_a_field_error(
         string name, int cityId, int accommodationTypeId, int capacity, double price, string field)
     {
-        using var app = WithTestCityCatalog();
-        using var owner = await SignInOwnerAsync(app);
+        using var owner = await factory.GetAuthenticatedClientAsync(FirstOwner, DemoPassword);
         using var response = await owner.PostAsJsonAsync(Route, new
         {
             Name = name,
@@ -140,29 +140,5 @@ public sealed class AccommodationDraftIntegrationTests(CustomWebApplicationFacto
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains(error!.Errors!, entry => entry.Field == field);
-    }
-
-    private WebApplicationFactory<Program> WithTestCityCatalog()
-        => factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
-            services.AddSingleton<IAccommodationCityCatalog>(new TestCityCatalog())));
-
-    private static async Task<HttpClient> SignInOwnerAsync(WebApplicationFactory<Program> app, string email = FirstOwner)
-    {
-        var client = app.CreateClient();
-        using var response = await client.PostAsJsonAsync("/api/auth/login", new { Email = email, Password = DemoPassword });
-        response.EnsureSuccessStatusCode();
-        var session = await response.Content.ReadFromJsonAsync<LoginCommandDto>()
-            ?? throw new InvalidOperationException("Login response is empty.");
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", session.AccessToken);
-        return client;
-    }
-
-    private sealed class TestCityCatalog : IAccommodationCityCatalog
-    {
-        public Task<IReadOnlyList<AccommodationLookupItem>> ListCitiesAsync(CancellationToken ct)
-            => Task.FromResult<IReadOnlyList<AccommodationLookupItem>>([new(TestCityId, "Testni grad")]);
-
-        public Task<bool> ContainsCityAsync(int cityId, CancellationToken ct)
-            => Task.FromResult(cityId == TestCityId);
     }
 }

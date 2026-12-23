@@ -126,6 +126,10 @@ namespace Market.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Name")
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
+
                     b.ToTable("AccommodationTypes", (string)null);
 
                     b.HasData(
@@ -937,6 +941,12 @@ namespace Market.Infrastructure.Migrations
                         .WithOne("Address")
                         .HasForeignKey("Market.Domain.Entities.Accommodations.AccommodationAddressEntity", "AccommodationId")
                         .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Market.Domain.Entities.Locations.CityEntity", null)
+                        .WithMany()
+                        .HasForeignKey("CityId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
