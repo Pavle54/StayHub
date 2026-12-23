@@ -1,4 +1,5 @@
 ﻿using Market.Domain.Entities.Finance;
+using Market.Domain.Entities.Locations;
 
 namespace Market.Infrastructure.Database.Seeders;
 
@@ -15,6 +16,7 @@ public static class StaticDataSeeder
     public static void Seed(ModelBuilder modelBuilder)
     {
         SeedCurrencies(modelBuilder);
+        SeedLocations(modelBuilder);
     }
 
     /// <summary>
@@ -43,5 +45,20 @@ public static class StaticDataSeeder
                 Source = "CBBiH (fiksni kurs)",
                 CreatedAtUtc = SeedDateUtc
             });
+    }
+    private static void SeedLocations(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<CountryEntity>().HasData(
+            new CountryEntity { Id = 1, Code = "BA", Name = "Bosna i Hercegovina", CreatedAtUtc = SeedDateUtc },
+            new CountryEntity { Id = 2, Code = "HR", Name = "Hrvatska", CreatedAtUtc = SeedDateUtc },
+            new CountryEntity { Id = 3, Code = "RS", Name = "Srbija", CreatedAtUtc = SeedDateUtc });
+        modelBuilder.Entity<CityEntity>().HasData(
+            new CityEntity { Id = 1, CountryId = 1, Name = "Sarajevo", CreatedAtUtc = SeedDateUtc },
+            new CityEntity { Id = 2, CountryId = 1, Name = "Mostar", CreatedAtUtc = SeedDateUtc },
+            new CityEntity { Id = 3, CountryId = 1, Name = "Banja Luka", CreatedAtUtc = SeedDateUtc },
+            new CityEntity { Id = 4, CountryId = 2, Name = "Zagreb", CreatedAtUtc = SeedDateUtc },
+            new CityEntity { Id = 5, CountryId = 2, Name = "Split", CreatedAtUtc = SeedDateUtc },
+            new CityEntity { Id = 6, CountryId = 3, Name = "Beograd", CreatedAtUtc = SeedDateUtc },
+            new CityEntity { Id = 7, CountryId = 3, Name = "Novi Sad", CreatedAtUtc = SeedDateUtc });
     }
 }
