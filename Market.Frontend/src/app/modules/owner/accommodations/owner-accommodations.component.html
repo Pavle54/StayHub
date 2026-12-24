@@ -22,7 +22,7 @@
       <form [formGroup]="form" #draftForm="ngForm" (ngSubmit)="save(draftForm)">
         <div class="form-fields">
           <mat-form-field appearance="outline" class="name-field">
-            <mat-label>{{ (isHotel ? 'OWNER_ACCOMMODATIONS.HOTEL_NAME' : 'OWNER_ACCOMMODATIONS.NAME') | translate }}</mat-label>
+            <mat-label>{{ 'OWNER_ACCOMMODATIONS.NAME' | translate }}</mat-label>
             <input matInput formControlName="name" maxlength="160" autocomplete="off" />
             <mat-error><app-fit-field-error [control]="form.controls.name" /></mat-error>
           </mat-form-field>
@@ -44,21 +44,13 @@
             </mat-select>
             <mat-error><app-fit-field-error [control]="form.controls.accommodationTypeId" /></mat-error>
           </mat-form-field>
-          @if (isHotel) {
-            <mat-form-field appearance="outline">
-              <mat-label>{{ 'OWNER_ACCOMMODATIONS.ROOM_NUMBER' | translate }}</mat-label>
-              <input matInput formControlName="roomNumber" maxlength="20" required autocomplete="off" />
-              <mat-hint>{{ 'OWNER_ACCOMMODATIONS.ROOM_HINT' | translate }}</mat-hint>
-              <mat-error><app-fit-field-error [control]="form.controls.roomNumber" /></mat-error>
-            </mat-form-field>
-          }
           <mat-form-field appearance="outline">
-            <mat-label>{{ (isHotel ? 'OWNER_ACCOMMODATIONS.ROOM_CAPACITY' : 'OWNER_ACCOMMODATIONS.CAPACITY') | translate }}</mat-label>
+            <mat-label>{{ 'OWNER_ACCOMMODATIONS.CAPACITY' | translate }}</mat-label>
             <input matInput type="number" min="1" step="1" formControlName="capacity" />
             <mat-error><app-fit-field-error [control]="form.controls.capacity" /></mat-error>
           </mat-form-field>
           <mat-form-field appearance="outline">
-            <mat-label>{{ (isHotel ? 'OWNER_ACCOMMODATIONS.ROOM_PRICE' : 'OWNER_ACCOMMODATIONS.PRICE') | translate }}</mat-label>
+            <mat-label>{{ 'OWNER_ACCOMMODATIONS.PRICE' | translate }}</mat-label>
             <input matInput type="number" min="0.01" step="0.01" formControlName="baseNightlyPrice" />
             <span matTextSuffix>&nbsp;KM</span>
             <mat-error><app-fit-field-error [control]="form.controls.baseNightlyPrice" /></mat-error>
@@ -107,12 +99,7 @@
             <tbody>
               @for (item of list.items; track item.id) {
                 <tr>
-                  <th scope="row">
-                    {{ item.name }}
-                    @if (item.roomNumber) {
-                      · {{ 'OWNER_ACCOMMODATIONS.ROOM' | translate }} {{ item.roomNumber }}
-                    }
-                  </th>
+                  <th scope="row">{{ item.name }}</th>
                   <td>{{ cityNames().get(item.cityId) ?? '—' }}</td>
                   <td>{{ item.accommodationTypeName }}</td>
                   <td>{{ item.capacity }}</td>

@@ -17,8 +17,6 @@ public interface IAppDbContext
 
     DbSet<AccommodationEntity> Accommodations { get; }
     DbSet<AccommodationTypeEntity> AccommodationTypes { get; }
-    DbSet<AmenityCategoryEntity> AmenityCategories { get; }
-    DbSet<AmenityEntity> Amenities { get; }
 
     DbSet<OrderEntity> Orders{ get; }
     DbSet<OrderItemEntity> OrderItems { get; }

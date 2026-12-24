@@ -9,7 +9,6 @@ public sealed record OwnerAccommodationDto(
     int CityId,
     int AccommodationTypeId,
     string AccommodationTypeName,
-    string? RoomNumber,
     int Capacity,
     decimal BaseNightlyPrice,
     [property: JsonConverter(typeof(JsonStringEnumConverter<AccommodationPublicationStatus>))]
@@ -22,7 +21,6 @@ public sealed record OwnerAccommodationDto(
             accommodation.Address.CityId,
             accommodation.AccommodationTypeId,
             accommodation.AccommodationType.Name,
-            accommodation.RoomNumber,
             accommodation.Capacity,
             accommodation.BaseNightlyPrice,
             accommodation.PublicationStatus);

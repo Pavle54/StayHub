@@ -11,14 +11,13 @@ export interface AccommodationLookupItem {
 
 export interface AccommodationLookups {
   cities: AccommodationLookupItem[];
-  accommodationTypes: (AccommodationLookupItem & { requiresRoomNumber: boolean })[];
+  accommodationTypes: AccommodationLookupItem[];
 }
 
 export interface CreateAccommodationDraft {
   name: string;
   cityId: number;
   accommodationTypeId: number;
-  roomNumber?: string | null;
   capacity: number;
   baseNightlyPrice: number;
 }
