@@ -19,15 +19,47 @@ public static class StaticDataSeeder
     {
         SeedCurrencies(modelBuilder);
         SeedAccommodationTypes(modelBuilder);
+        SeedAmenities(modelBuilder);
         SeedLocations(modelBuilder);
+    }
+
+    private static void SeedAmenities(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<AmenityCategoryEntity>().HasData(
+            new AmenityCategoryEntity { Id = 1, Name = "Internet i zabava", CreatedAtUtc = SeedDateUtc },
+            new AmenityCategoryEntity { Id = 2, Name = "Grijanje i hlađenje", CreatedAtUtc = SeedDateUtc },
+            new AmenityCategoryEntity { Id = 3, Name = "Parking i pristup", CreatedAtUtc = SeedDateUtc },
+            new AmenityCategoryEntity { Id = 4, Name = "Kuhinjski uređaji", CreatedAtUtc = SeedDateUtc },
+            new AmenityCategoryEntity { Id = 5, Name = "Kupatilo i veš", CreatedAtUtc = SeedDateUtc },
+            new AmenityCategoryEntity { Id = 6, Name = "Vanjski prostor i odmor", CreatedAtUtc = SeedDateUtc });
+
+        modelBuilder.Entity<AmenityEntity>().HasData(
+            new AmenityEntity { Id = 1, CategoryId = 1, Name = "WiFi", CreatedAtUtc = SeedDateUtc },
+            new AmenityEntity { Id = 2, CategoryId = 1, Name = "Televizor", CreatedAtUtc = SeedDateUtc },
+            new AmenityEntity { Id = 3, CategoryId = 2, Name = "Klima", CreatedAtUtc = SeedDateUtc },
+            new AmenityEntity { Id = 4, CategoryId = 2, Name = "Grijanje", CreatedAtUtc = SeedDateUtc },
+            new AmenityEntity { Id = 5, CategoryId = 3, Name = "Parking", CreatedAtUtc = SeedDateUtc },
+            new AmenityEntity { Id = 6, CategoryId = 3, Name = "Lift", CreatedAtUtc = SeedDateUtc },
+            new AmenityEntity { Id = 7, CategoryId = 4, Name = "Frižider", CreatedAtUtc = SeedDateUtc },
+            new AmenityEntity { Id = 8, CategoryId = 4, Name = "Šporet", CreatedAtUtc = SeedDateUtc },
+            new AmenityEntity { Id = 9, CategoryId = 4, Name = "Mikrovalna pećnica", CreatedAtUtc = SeedDateUtc },
+            new AmenityEntity { Id = 10, CategoryId = 4, Name = "Mašina za suđe", CreatedAtUtc = SeedDateUtc },
+            new AmenityEntity { Id = 11, CategoryId = 4, Name = "Aparat za kafu", CreatedAtUtc = SeedDateUtc },
+            new AmenityEntity { Id = 12, CategoryId = 5, Name = "Veš mašina", CreatedAtUtc = SeedDateUtc },
+            new AmenityEntity { Id = 13, CategoryId = 5, Name = "Sušilica za veš", CreatedAtUtc = SeedDateUtc },
+            new AmenityEntity { Id = 14, CategoryId = 5, Name = "Fen za kosu", CreatedAtUtc = SeedDateUtc },
+            new AmenityEntity { Id = 15, CategoryId = 6, Name = "Balkon", CreatedAtUtc = SeedDateUtc },
+            new AmenityEntity { Id = 16, CategoryId = 6, Name = "Terasa", CreatedAtUtc = SeedDateUtc },
+            new AmenityEntity { Id = 17, CategoryId = 6, Name = "Roštilj", CreatedAtUtc = SeedDateUtc },
+            new AmenityEntity { Id = 18, CategoryId = 6, Name = "Bazen", CreatedAtUtc = SeedDateUtc });
     }
 
     private static void SeedAccommodationTypes(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<AccommodationTypeEntity>().HasData(
             new AccommodationTypeEntity { Id = 1, Name = "Apartman", CreatedAtUtc = SeedDateUtc },
-            new AccommodationTypeEntity { Id = 2, Name = "Kuća", CreatedAtUtc = SeedDateUtc },
-            new AccommodationTypeEntity { Id = 3, Name = "Soba", CreatedAtUtc = SeedDateUtc });
+            new AccommodationTypeEntity { Id = 2, Name = "Vikendica", CreatedAtUtc = SeedDateUtc },
+            new AccommodationTypeEntity { Id = AccommodationTypeEntity.HotelId, Name = "Hotel", CreatedAtUtc = SeedDateUtc });
     }
 
     /// <summary>

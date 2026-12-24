@@ -17,6 +17,8 @@ public partial class DatabaseContext : DbContext, IAppDbContext
 
     public DbSet<AccommodationEntity> Accommodations => Set<AccommodationEntity>();
     public DbSet<AccommodationTypeEntity> AccommodationTypes => Set<AccommodationTypeEntity>();
+    public DbSet<AmenityCategoryEntity> AmenityCategories => Set<AmenityCategoryEntity>();
+    public DbSet<AmenityEntity> Amenities => Set<AmenityEntity>();
 
     public DbSet<OrderEntity> Orders => Set<OrderEntity>();
     public DbSet<OrderItemEntity> OrderItems => Set<OrderItemEntity>();

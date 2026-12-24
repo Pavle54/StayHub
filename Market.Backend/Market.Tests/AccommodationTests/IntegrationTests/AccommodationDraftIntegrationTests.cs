@@ -17,6 +17,7 @@ public sealed class AccommodationDraftIntegrationTests(CustomWebApplicationFacto
     private const string SecondOwner = "vlasnik2@stayhub.test";
     private const string DemoPassword = "StayHubDemo123!";
     private const int SarajevoId = 1;
+    private const int MostarId = 2;
 
     [Fact]
     public async Task Create_saves_a_draft_and_its_address_for_the_signed_in_owner()
@@ -116,6 +117,82 @@ public sealed class AccommodationDraftIntegrationTests(CustomWebApplicationFacto
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains(error!.Errors!, entry => entry.Field == "cityId");
         Assert.False(await db.Accommodations.AnyAsync(x => x.Name == name));
+    }
+
+    [Fact]
+    public async Task Same_owner_can_list_room_204_in_same_named_hotels_in_different_cities()
+    {
+        using var owner = await factory.GetAuthenticatedClientAsync(FirstOwner, DemoPassword);
+        Task<HttpResponseMessage> CreateRoom(int cityId) => owner.PostAsJsonAsync(Route, new
+        {
+            Name = "Hotel Una", CityId = cityId, AccommodationTypeId = AccommodationTypeEntity.HotelId,
+            RoomNumber = "204", Capacity = 2, BaseNightlyPrice = 120m
+        });
+
+        using var sarajevo = await CreateRoom(SarajevoId);
+        using var mostar = await CreateRoom(MostarId);
+        Assert.Equal(HttpStatusCode.Created, sarajevo.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, mostar.StatusCode);
+        var first = await owner.GetFromJsonAsync<OwnerAccommodationDto>(sarajevo.Headers.Location);
+        var second = await owner.GetFromJsonAsync<OwnerAccommodationDto>(mostar.Headers.Location);
+        Assert.Equal(SarajevoId, first!.CityId);
+        Assert.Equal(MostarId, second!.CityId);
+        Assert.NotEqual(first.Id, second.Id);
+
+        using var duplicate = await CreateRoom(MostarId);
+        Assert.Equal(HttpStatusCode.BadRequest, duplicate.StatusCode);
+        var error = await duplicate.Content.ReadFromJsonAsync<ErrorDto>();
+        Assert.Contains(error!.Errors!, entry => entry.Field == "roomNumber");
+    }
+
+    [Fact]
+    public async Task Hotel_rooms_have_separate_listing_ids_and_reject_duplicates()
+    {
+        using var owner = await factory.GetAuthenticatedClientAsync(FirstOwner, DemoPassword);
+        var lookups = await owner.GetFromJsonAsync<AccommodationLookupsDto>($"{Route}/lookups");
+        Assert.Equal(new[] { "Apartman", "Vikendica", "Hotel" }, lookups!.AccommodationTypes.Select(x => x.Name));
+        var hotel = Assert.Single(lookups.AccommodationTypes, x => x.RequiresRoomNumber);
+        Assert.Equal(3, hotel.Id);
+
+        Task<HttpResponseMessage> CreateRoom(string number, int capacity) => owner.PostAsJsonAsync(Route, new
+        {
+            Name = "Hotel Sarajevo", CityId = SarajevoId, AccommodationTypeId = hotel.Id,
+            RoomNumber = number, Capacity = capacity, BaseNightlyPrice = 120m
+        });
+
+        using var first = await CreateRoom(" 204 ", 2);
+        using var second = await CreateRoom("205", 3);
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, second.StatusCode);
+        var room204 = await owner.GetFromJsonAsync<OwnerAccommodationDto>(first.Headers.Location);
+        var room205 = await owner.GetFromJsonAsync<OwnerAccommodationDto>(second.Headers.Location);
+        Assert.Equal("204", room204!.RoomNumber);
+        Assert.Equal("205", room205!.RoomNumber);
+        Assert.Equal(2, room204.Capacity);
+        Assert.Equal(3, room205.Capacity);
+        Assert.NotEqual(room204.Id, room205.Id);
+
+        using var duplicate = await CreateRoom("204", 3);
+        Assert.Equal(HttpStatusCode.BadRequest, duplicate.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(3, null)]
+    [InlineData(3, "   ")]
+    [InlineData(3, "123456789012345678901")]
+    [InlineData(1, "204")]
+    [InlineData(2, "204")]
+    public async Task Room_number_is_required_only_for_hotels(int typeId, string? roomNumber)
+    {
+        using var owner = await factory.GetAuthenticatedClientAsync(FirstOwner, DemoPassword);
+        using var result = await owner.PostAsJsonAsync(Route, new
+        {
+            Name = "Test", CityId = SarajevoId, AccommodationTypeId = typeId,
+            RoomNumber = roomNumber, Capacity = 2, BaseNightlyPrice = 90m
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, result.StatusCode);
+        var error = await result.Content.ReadFromJsonAsync<ErrorDto>();
+        Assert.Contains(error!.Errors!, entry => entry.Field == "roomNumber");
     }
 
     [Theory]
