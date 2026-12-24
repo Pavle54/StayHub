@@ -19,10 +19,17 @@ public sealed class CreateAccommodationDraftCommandHandler(
         if (!await db.AccommodationTypes.AnyAsync(type => type.Id == request.AccommodationTypeId, ct))
             throw new ValidationException([new ValidationFailure(nameof(request.AccommodationTypeId), "Odabrana vrsta smještaja nije dostupna.")]);
 
+        var name = request.Name.Trim();
+        var roomNumber = request.RoomNumber?.Trim();
+        if (roomNumber != null && await db.Accommodations.AnyAsync(x =>
+            x.OwnerId == ownerId && x.Name == name && x.RoomNumber == roomNumber, ct))
+            throw new ValidationException([new ValidationFailure(nameof(request.RoomNumber), "Već imaš oglas za ovu sobu u istom hotelu.")]);
+
         var accommodation = new AccommodationEntity
         {
             OwnerId = ownerId,
-            Name = request.Name.Trim(),
+            Name = name,
+            RoomNumber = roomNumber,
             AccommodationTypeId = request.AccommodationTypeId,
             Capacity = request.Capacity,
             BaseNightlyPrice = request.BaseNightlyPrice,

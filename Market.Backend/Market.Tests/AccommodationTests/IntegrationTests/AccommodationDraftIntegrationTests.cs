@@ -118,6 +118,56 @@ public sealed class AccommodationDraftIntegrationTests(CustomWebApplicationFacto
         Assert.False(await db.Accommodations.AnyAsync(x => x.Name == name));
     }
 
+    [Fact]
+    public async Task Hotel_rooms_have_separate_listing_ids_and_reject_duplicates()
+    {
+        using var owner = await factory.GetAuthenticatedClientAsync(FirstOwner, DemoPassword);
+        var lookups = await owner.GetFromJsonAsync<AccommodationLookupsDto>($"{Route}/lookups");
+        Assert.Equal(new[] { "Apartman", "Vikendica", "Hotel" }, lookups!.AccommodationTypes.Select(x => x.Name));
+        var hotel = Assert.Single(lookups.AccommodationTypes, x => x.RequiresRoomNumber);
+        Assert.Equal(3, hotel.Id);
+
+        Task<HttpResponseMessage> CreateRoom(string number, int capacity) => owner.PostAsJsonAsync(Route, new
+        {
+            Name = "Hotel Sarajevo", CityId = SarajevoId, AccommodationTypeId = hotel.Id,
+            RoomNumber = number, Capacity = capacity, BaseNightlyPrice = 120m
+        });
+
+        using var first = await CreateRoom(" 204 ", 2);
+        using var second = await CreateRoom("205", 3);
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, second.StatusCode);
+        var room204 = await owner.GetFromJsonAsync<OwnerAccommodationDto>(first.Headers.Location);
+        var room205 = await owner.GetFromJsonAsync<OwnerAccommodationDto>(second.Headers.Location);
+        Assert.Equal("204", room204!.RoomNumber);
+        Assert.Equal("205", room205!.RoomNumber);
+        Assert.Equal(2, room204.Capacity);
+        Assert.Equal(3, room205.Capacity);
+        Assert.NotEqual(room204.Id, room205.Id);
+
+        using var duplicate = await CreateRoom("204", 3);
+        Assert.Equal(HttpStatusCode.BadRequest, duplicate.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(3, null)]
+    [InlineData(3, "   ")]
+    [InlineData(3, "123456789012345678901")]
+    [InlineData(1, "204")]
+    [InlineData(2, "204")]
+    public async Task Room_number_is_required_only_for_hotels(int typeId, string? roomNumber)
+    {
+        using var owner = await factory.GetAuthenticatedClientAsync(FirstOwner, DemoPassword);
+        using var result = await owner.PostAsJsonAsync(Route, new
+        {
+            Name = "Test", CityId = SarajevoId, AccommodationTypeId = typeId,
+            RoomNumber = roomNumber, Capacity = 2, BaseNightlyPrice = 90m
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, result.StatusCode);
+        var error = await result.Content.ReadFromJsonAsync<ErrorDto>();
+        Assert.Contains(error!.Errors!, entry => entry.Field == "roomNumber");
+    }
+
     [Theory]
     [InlineData("  ", SarajevoId, 1, 3, 90.00, "name")]
     [InlineData("Nacrt", SarajevoId, 1, 0, 90.00, "capacity")]
