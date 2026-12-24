@@ -8,6 +8,8 @@ erDiagram
     ACCOMMODATION_TYPES ||--o{ ACCOMMODATIONS : "vrsta"
     ACCOMMODATIONS ||--|| ACCOMMODATION_ADDRESSES : "adresa oglasa"
     CITIES ||--o{ ACCOMMODATION_ADDRESSES : "grad"
+    ACCOMMODATIONS ||..o| HOTEL_ROOM_KEYS : "oglas za sobu"
+    ACCOMMODATION_ADDRESSES ||..o| HOTEL_ROOM_KEYS : "grad sobe"
     AMENITY_CATEGORIES ||--o{ AMENITIES : "kategorija"
 
     USERS {
@@ -31,6 +33,12 @@ erDiagram
         int Id PK
         int AccommodationId FK, UK
         int CityId FK
+    }
+    HOTEL_ROOM_KEYS {
+        int OwnerId
+        int CityId
+        string Name
+        string RoomNumber
     }
     CITIES {
         int Id PK
@@ -64,7 +72,11 @@ Smještaj i adresa nastaju u jednom upisu. Backend uzima vlasnika iz prijavljeno
 | 2 | Vikendica | Jedna vikendica | `null` |
 | 3 | Hotel | Jedna hotelska soba | Obavezna oznaka, do 20 znakova |
 
-Za hotel `Accommodations.Name` čuva naziv hotela. Kombinacija `OwnerId`, `Name` i `RoomNumber` mora biti jedinstvena među neobrisanim oglasima za sobe. Svaka soba ima svoj `Accommodations.Id`. Polje `Capacity` određuje koliko gostiju može boraviti u toj sobi, a `BaseNightlyPrice` cijenu te sobe za jednu noć.
+`HOTEL_ROOM_KEYS` na dijagramu predstavlja SQL pogled `dbo.HotelRoomKeys`. Isprekidane linije pokazuju iz kojih tabela pogled čita podatke. Preko `AccommodationAddresses.AccommodationId = Accommodations.Id` povezuje grad s vlasnikom, nazivom hotela i oznakom sobe.
+
+Jedinstveni indeks na pogledu provjerava kombinaciju `OwnerId`, `CityId`, `Name` i `RoomNumber` za neobrisane oglase s neobrisanom adresom i unesenom oznakom sobe. Isti vlasnik može oglasiti sobu 204 u istoimenim hotelima u Sarajevu i Mostaru. Ponovni unos sobe 204 za isti hotel u Mostaru baza odbija.
+
+Za hotelsku sobu `Accommodations.Name` čuva naziv hotela. Svaka soba ima vlastiti `Accommodations.Id`, kapacitet i cijenu po noći u KM.
 
 ## Šifarnici iz #3
 

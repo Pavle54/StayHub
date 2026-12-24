@@ -13,9 +13,7 @@ public sealed class AccommodationConfiguration : IEntityTypeConfiguration<Accomm
         b.Property(x => x.Name).HasMaxLength(AccommodationEntity.NameMaxLength);
         b.Property(x => x.RoomNumber).HasMaxLength(AccommodationEntity.RoomNumberMaxLength);
         b.HasIndex(x => x.OwnerId);
-        b.HasIndex(x => new { x.OwnerId, x.Name, x.RoomNumber })
-            .IsUnique()
-            .HasFilter("[RoomNumber] IS NOT NULL AND [IsDeleted] = 0");
+        // The unique index on dbo.HotelRoomKeys includes CityId from AccommodationAddresses.
 
         b.HasOne(x => x.Owner).WithMany()
             .HasForeignKey(x => x.OwnerId).OnDelete(DeleteBehavior.Restrict);

@@ -22,7 +22,8 @@ public sealed class CreateAccommodationDraftCommandHandler(
         var name = request.Name.Trim();
         var roomNumber = request.RoomNumber?.Trim();
         if (roomNumber != null && await db.Accommodations.AnyAsync(x =>
-            x.OwnerId == ownerId && x.Name == name && x.RoomNumber == roomNumber, ct))
+            x.OwnerId == ownerId && x.Address.CityId == request.CityId &&
+            x.Name == name && x.RoomNumber == roomNumber, ct))
             throw new ValidationException([new ValidationFailure(nameof(request.RoomNumber), "Već imaš oglas za ovu sobu u istom hotelu.")]);
 
         var accommodation = new AccommodationEntity

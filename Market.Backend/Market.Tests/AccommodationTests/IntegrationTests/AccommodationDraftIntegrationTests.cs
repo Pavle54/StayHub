@@ -17,6 +17,7 @@ public sealed class AccommodationDraftIntegrationTests(CustomWebApplicationFacto
     private const string SecondOwner = "vlasnik2@stayhub.test";
     private const string DemoPassword = "StayHubDemo123!";
     private const int SarajevoId = 1;
+    private const int MostarId = 2;
 
     [Fact]
     public async Task Create_saves_a_draft_and_its_address_for_the_signed_in_owner()
@@ -116,6 +117,32 @@ public sealed class AccommodationDraftIntegrationTests(CustomWebApplicationFacto
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains(error!.Errors!, entry => entry.Field == "cityId");
         Assert.False(await db.Accommodations.AnyAsync(x => x.Name == name));
+    }
+
+    [Fact]
+    public async Task Same_owner_can_list_room_204_in_same_named_hotels_in_different_cities()
+    {
+        using var owner = await factory.GetAuthenticatedClientAsync(FirstOwner, DemoPassword);
+        Task<HttpResponseMessage> CreateRoom(int cityId) => owner.PostAsJsonAsync(Route, new
+        {
+            Name = "Hotel Una", CityId = cityId, AccommodationTypeId = AccommodationTypeEntity.HotelId,
+            RoomNumber = "204", Capacity = 2, BaseNightlyPrice = 120m
+        });
+
+        using var sarajevo = await CreateRoom(SarajevoId);
+        using var mostar = await CreateRoom(MostarId);
+        Assert.Equal(HttpStatusCode.Created, sarajevo.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, mostar.StatusCode);
+        var first = await owner.GetFromJsonAsync<OwnerAccommodationDto>(sarajevo.Headers.Location);
+        var second = await owner.GetFromJsonAsync<OwnerAccommodationDto>(mostar.Headers.Location);
+        Assert.Equal(SarajevoId, first!.CityId);
+        Assert.Equal(MostarId, second!.CityId);
+        Assert.NotEqual(first.Id, second.Id);
+
+        using var duplicate = await CreateRoom(MostarId);
+        Assert.Equal(HttpStatusCode.BadRequest, duplicate.StatusCode);
+        var error = await duplicate.Content.ReadFromJsonAsync<ErrorDto>();
+        Assert.Contains(error!.Errors!, entry => entry.Field == "roomNumber");
     }
 
     [Fact]

@@ -103,10 +103,6 @@ namespace Market.Infrastructure.Migrations
 
                     b.HasIndex("OwnerId");
 
-                    b.HasIndex("OwnerId", "Name", "RoomNumber")
-                        .IsUnique()
-                        .HasFilter("[RoomNumber] IS NOT NULL AND [IsDeleted] = 0");
-
                     b.ToTable("Accommodations", null, t =>
                         {
                             t.HasCheckConstraint("CK_Accommodations_HotelRoom", "([AccommodationTypeId] = 3 AND [RoomNumber] IS NOT NULL AND LEN(TRIM([RoomNumber])) > 0) OR ([AccommodationTypeId] <> 3 AND [RoomNumber] IS NULL)");
