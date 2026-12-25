@@ -36,6 +36,7 @@ public static class DynamicDataSeeder
         await SeedPromotionsAsync(context);
         await SeedExchangeRatesAsync(context);
         await AccommodationOwnerSeeder.SeedAsync(context);
+        await DemoAccommodationSeeder.SeedAsync(context);
     }
 
     private static async Task SeedProductCategoriesAsync(DatabaseContext context)
