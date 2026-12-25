@@ -54,7 +54,7 @@ namespace Market.Infrastructure.Database.Seeders
                 AccommodationTypeId = 1,
                 Capacity = 4,
                 BaseNightlyPrice = 80m,
-                PublicationStatus = AccommodationPublicationStatus.Published,
+                PublicationStatus = AccommodationPublicationStatus.Draft,
                 Address = new AccommodationAddressEntity { CityId = 1 }
             };
             var mostar = new AccommodationEntity
