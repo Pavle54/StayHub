@@ -45,6 +45,7 @@ export class OwnerAccommodationsComponent implements OnInit {
     }),
     cityId: new FormControl<number | null>(null, Validators.required),
     accommodationTypeId: new FormControl<number | null>(null, Validators.required),
+    roomNumber: new FormControl<string | null>(null, Validators.maxLength(20)),
     capacity: new FormControl<number | null>(null, [
       Validators.required, Validators.min(1), Validators.max(2147483647), AppValidators.integer,
     ]),
@@ -53,7 +54,24 @@ export class OwnerAccommodationsComponent implements OnInit {
     ]),
   });
 
+  protected get isHotel(): boolean {
+    const typeId = this.form.controls.accommodationTypeId.value;
+    return this.lookups()?.accommodationTypes.some(t => t.id === typeId && t.requiresRoomNumber) ?? false;
+  }
+
   ngOnInit(): void {
+    this.form.controls.accommodationTypeId.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        const room = this.form.controls.roomNumber;
+        if (this.isHotel) {
+          room.setValidators([Validators.required, Validators.pattern(/\S/), Validators.maxLength(20)]);
+        } else {
+          room.clearValidators();
+          room.reset();
+        }
+        room.updateValueAndValidity();
+      });
     this.loadLookups();
     this.loadPage(1, 10);
   }
@@ -100,7 +118,7 @@ export class OwnerAccommodationsComponent implements OnInit {
     this.saveError.set('');
     this.form.markAllAsTouched();
 
-    const { name, cityId, accommodationTypeId, capacity, baseNightlyPrice } = this.form.getRawValue();
+    const { name, cityId, accommodationTypeId, roomNumber, capacity, baseNightlyPrice } = this.form.getRawValue();
     if (this.form.invalid || cityId === null || accommodationTypeId === null ||
         capacity === null || baseNightlyPrice === null) return;
 
@@ -108,6 +126,7 @@ export class OwnerAccommodationsComponent implements OnInit {
     this.form.disable();
     this.api.createDraft({
       name: name.trim(), cityId, accommodationTypeId, capacity, baseNightlyPrice,
+      roomNumber: this.isHotel ? roomNumber?.trim() : null,
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.form.enable();
