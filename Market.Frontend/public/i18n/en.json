@@ -4,6 +4,11 @@
     "DESCRIPTION": "This is an example of localization."
   },
   "OWNER_ACCOMMODATIONS": {
+    "SEARCH": "Name or room number",
+    "ALL": "All",
+    "FILTER": "Apply filters",
+    "CLEAR": "Clear",
+    "NO_RESULTS": "No accommodations match these filters.",
     "TITLE": "My accommodations",
     "NEW_DRAFT": "Add an accommodation draft",
     "NAME": "Accommodation name",

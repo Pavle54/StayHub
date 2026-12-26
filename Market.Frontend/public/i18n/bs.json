@@ -4,6 +4,11 @@
     "DESCRIPTION": "Ovo je primjer lokalizacije."
   },
   "OWNER_ACCOMMODATIONS": {
+    "SEARCH": "Naziv ili oznaka sobe",
+    "ALL": "Sve",
+    "FILTER": "Primijeni filtere",
+    "CLEAR": "Očisti",
+    "NO_RESULTS": "Nema smještaja za odabrane filtere.",
     "TITLE": "Moji smještaji",
     "NEW_DRAFT": "Dodaj smještaj kao nacrt",
     "NAME": "Naziv smještaja",

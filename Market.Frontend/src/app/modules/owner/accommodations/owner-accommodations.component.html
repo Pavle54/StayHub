@@ -81,6 +81,45 @@
 
   <section class="panel" aria-labelledby="accommodation-list-title" [attr.aria-busy]="listLoading()">
     <h2 id="accommodation-list-title">{{ 'OWNER_ACCOMMODATIONS.LIST' | translate }}</h2>
+    @if (lookups(); as data) {
+      <form class="filters" [formGroup]="filters" (ngSubmit)="filterList()">
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'OWNER_ACCOMMODATIONS.SEARCH' | translate }}</mat-label>
+          <input matInput formControlName="search" type="search" maxlength="160" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'OWNER_ACCOMMODATIONS.CITY' | translate }}</mat-label>
+          <mat-select formControlName="cityId">
+            <mat-option [value]="null">{{ 'OWNER_ACCOMMODATIONS.ALL' | translate }}</mat-option>
+            @for (option of data.cities; track option.id) {
+              <mat-option [value]="option.id">{{ option.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'OWNER_ACCOMMODATIONS.TYPE' | translate }}</mat-label>
+          <mat-select formControlName="accommodationTypeId">
+            <mat-option [value]="null">{{ 'OWNER_ACCOMMODATIONS.ALL' | translate }}</mat-option>
+            @for (option of data.accommodationTypes; track option.id) {
+              <mat-option [value]="option.id">{{ option.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'OWNER_ACCOMMODATIONS.STATUS_LABEL' | translate }}</mat-label>
+          <mat-select formControlName="status">
+            <mat-option [value]="null">{{ 'OWNER_ACCOMMODATIONS.ALL' | translate }}</mat-option>
+            @for (option of statuses; track option) {
+              <mat-option [value]="option">{{ ('OWNER_ACCOMMODATIONS.STATUS.' + option) | translate }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <div>
+          <button mat-stroked-button type="submit">{{ 'OWNER_ACCOMMODATIONS.FILTER' | translate }}</button>
+          <button mat-button type="button" (click)="filterList(true)">{{ 'OWNER_ACCOMMODATIONS.CLEAR' | translate }}</button>
+        </div>
+      </form>
+    }
     @if (listLoading()) {
       <mat-progress-bar mode="indeterminate" [attr.aria-label]="'OWNER_ACCOMMODATIONS.LOADING_LIST' | translate" />
     }
@@ -135,7 +174,7 @@
           />
         }
       } @else if (!listLoading()) {
-        <p class="empty">{{ 'OWNER_ACCOMMODATIONS.EMPTY' | translate }}</p>
+        <p class="empty">{{ (hasFilters() ? 'OWNER_ACCOMMODATIONS.NO_RESULTS' : 'OWNER_ACCOMMODATIONS.EMPTY') | translate }}</p>
       }
     }
   </section>

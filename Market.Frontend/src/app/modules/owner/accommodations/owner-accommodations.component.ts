@@ -6,6 +6,7 @@ import { PageEvent } from '@angular/material/paginator';
 import { Subscription } from 'rxjs';
 import {
   AccommodationLookups,
+  OwnerFilters,
   OwnerAccommodation,
   OwnerAccommodationsApiService,
 } from '../../../api-services/accommodations/owner-accommodations-api.service';
@@ -37,6 +38,15 @@ export class OwnerAccommodationsComponent implements OnInit {
   protected readonly listError = signal('');
   protected readonly lookupsError = signal('');
   protected readonly saveError = signal('');
+
+  protected readonly statuses = ['Draft', 'Published', 'Withdrawn', 'Archived'] as const;
+  protected readonly filters = new FormGroup({
+    search: new FormControl('', { nonNullable: true }),
+    cityId: new FormControl<number | null>(null),
+    accommodationTypeId: new FormControl<number | null>(null),
+    status: new FormControl<OwnerAccommodation['publicationStatus'] | null>(null),
+  });
+  private appliedFilters: OwnerFilters = this.filters.getRawValue();
 
   protected readonly form = new FormGroup({
     name: new FormControl('', {
@@ -95,8 +105,12 @@ export class OwnerAccommodationsComponent implements OnInit {
     this.listRequest?.unsubscribe();
     this.listError.set('');
     this.listLoading.set(true);
-    this.listRequest = this.api.list(page, pageSize).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.listRequest = this.api.list(page, pageSize, this.appliedFilters).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (data) => {
+        if (data.totalPages && data.currentPage > data.totalPages) {
+          this.loadPage(data.totalPages, data.pageSize);
+          return;
+        }
         this.page.set(data);
         this.listLoading.set(false);
       },
@@ -109,6 +123,17 @@ export class OwnerAccommodationsComponent implements OnInit {
 
   protected changePage(event: PageEvent): void {
     this.loadPage(event.pageIndex + 1, event.pageSize);
+  }
+
+  protected hasFilters(): boolean {
+    return Object.values(this.appliedFilters).some(value => value !== null && value !== '');
+  }
+
+  protected filterList(clear = false): void {
+    if (clear) this.filters.reset();
+    const filters = this.filters.getRawValue();
+    this.appliedFilters = { ...filters, search: filters.search.trim() };
+    this.loadPage(1, this.page()?.pageSize ?? 10);
   }
 
   protected save(draftForm: FormGroupDirective): void {
@@ -133,7 +158,7 @@ export class OwnerAccommodationsComponent implements OnInit {
         draftForm.resetForm();
         this.saving.set(false);
         this.saved.set(true);
-        this.loadPage(1, this.page()?.pageSize ?? 10);
+        this.filterList(true);
       },
       error: (error) => {
         this.form.enable();

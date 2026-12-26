@@ -29,13 +29,23 @@ export interface OwnerAccommodation extends CreateAccommodationDraft {
   publicationStatus: 'Draft' | 'Published' | 'Withdrawn' | 'Archived';
 }
 
+export interface OwnerFilters {
+  search: string;
+  cityId: number | null;
+  accommodationTypeId: number | null;
+  status: OwnerAccommodation['publicationStatus'] | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class OwnerAccommodationsApiService {
   private readonly http = inject(HttpClient);
   private readonly url = `${environment.apiUrl}/api/owner/accommodations`;
 
-  list(page: number, pageSize: number) {
-    const params = new HttpParams().set('paging.page', page).set('paging.pageSize', pageSize);
+  list(page: number, pageSize: number, filters: OwnerFilters) {
+    let params = new HttpParams().set('paging.page', page).set('paging.pageSize', pageSize);
+    for (const [key, value] of Object.entries(filters)) {
+      if (value !== null && value !== '') params = params.set(key, value);
+    }
     return this.http.get<PageResult<OwnerAccommodation>>(this.url, { params });
   }
 
