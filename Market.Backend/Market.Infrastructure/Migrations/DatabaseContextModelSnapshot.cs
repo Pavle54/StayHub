@@ -33,6 +33,10 @@ namespace Market.Infrastructure.Migrations
                     b.Property<int>("AccommodationId")
                         .HasColumnType("int");
 
+                    b.Property<string>("ArrivalInstructions")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
                     b.Property<int>("CityId")
                         .HasColumnType("int");
 
@@ -45,6 +49,18 @@ namespace Market.Infrastructure.Migrations
                     b.Property<DateTime?>("ModifiedAtUtc")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("PostalCode")
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<string>("Street")
+                        .HasMaxLength(160)
+                        .HasColumnType("nvarchar(160)");
+
+                    b.Property<string>("StreetNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AccommodationId")
@@ -53,6 +69,50 @@ namespace Market.Infrastructure.Migrations
                     b.HasIndex("CityId");
 
                     b.ToTable("AccommodationAddresses", (string)null);
+                });
+
+            modelBuilder.Entity("Market.Domain.Entities.Accommodations.AccommodationAmenityEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AccommodationId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AmenityId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("GuestNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ModifiedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("Quantity")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AmenityId");
+
+                    b.HasIndex("AccommodationId", "AmenityId")
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
+
+                    b.ToTable("AccommodationAmenities", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_AccommodationAmenities_Quantity", "[Quantity] IS NULL OR [Quantity] > 0");
+                        });
                 });
 
             modelBuilder.Entity("Market.Domain.Entities.Accommodations.AccommodationEntity", b =>
@@ -75,6 +135,10 @@ namespace Market.Infrastructure.Migrations
 
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
 
                     b.Property<bool>("IsDeleted")
                         .HasColumnType("bit");
@@ -107,6 +171,49 @@ namespace Market.Infrastructure.Migrations
                         {
                             t.HasCheckConstraint("CK_Accommodations_HotelRoom", "([AccommodationTypeId] = 3 AND [RoomNumber] IS NOT NULL AND LEN(TRIM([RoomNumber])) > 0) OR ([AccommodationTypeId] <> 3 AND [RoomNumber] IS NULL)");
                         });
+                });
+
+            modelBuilder.Entity("Market.Domain.Entities.Accommodations.AccommodationHouseRuleEntity", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AccommodationId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Decision")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("nvarchar(24)");
+
+                    b.Property<string>("GuestNote")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<bool>("IsDeleted")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ModifiedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("RuleKind")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AccommodationId", "RuleKind")
+                        .IsUnique()
+                        .HasFilter("[IsDeleted] = 0");
+
+                    b.ToTable("AccommodationHouseRules", (string)null);
                 });
 
             modelBuilder.Entity("Market.Domain.Entities.Accommodations.AccommodationTypeEntity", b =>
@@ -1214,6 +1321,23 @@ namespace Market.Infrastructure.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Market.Domain.Entities.Accommodations.AccommodationAmenityEntity", b =>
+                {
+                    b.HasOne("Market.Domain.Entities.Accommodations.AccommodationEntity", null)
+                        .WithMany("Amenities")
+                        .HasForeignKey("AccommodationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Market.Domain.Entities.Accommodations.AmenityEntity", "Amenity")
+                        .WithMany()
+                        .HasForeignKey("AmenityId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Amenity");
+                });
+
             modelBuilder.Entity("Market.Domain.Entities.Accommodations.AccommodationEntity", b =>
                 {
                     b.HasOne("Market.Domain.Entities.Accommodations.AccommodationTypeEntity", "AccommodationType")
@@ -1231,6 +1355,15 @@ namespace Market.Infrastructure.Migrations
                     b.Navigation("AccommodationType");
 
                     b.Navigation("Owner");
+                });
+
+            modelBuilder.Entity("Market.Domain.Entities.Accommodations.AccommodationHouseRuleEntity", b =>
+                {
+                    b.HasOne("Market.Domain.Entities.Accommodations.AccommodationEntity", null)
+                        .WithMany("HouseRules")
+                        .HasForeignKey("AccommodationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Market.Domain.Entities.Accommodations.AmenityEntity", b =>
@@ -1352,6 +1485,10 @@ namespace Market.Infrastructure.Migrations
                 {
                     b.Navigation("Address")
                         .IsRequired();
+
+                    b.Navigation("Amenities");
+
+                    b.Navigation("HouseRules");
                 });
 
             modelBuilder.Entity("Market.Domain.Entities.Catalog.ProductCategoryEntity", b =>

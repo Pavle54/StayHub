@@ -1,4 +1,4 @@
-# StayHub — smještaj i šifarnici (#1, #3, #4)
+# StayHub — smještaj i šifarnici (#1, #3, #4, #5)
 
 Dijagram prikazuje podatke vlasničkog oglasa i šifarnike za unos. Za korisnike i gradove prikazani su samo ključevi koje koristi oglas.
 
@@ -11,6 +11,9 @@ erDiagram
     ACCOMMODATIONS ||..o| HOTEL_ROOM_KEYS : "oglas za sobu"
     ACCOMMODATION_ADDRESSES ||..o| HOTEL_ROOM_KEYS : "grad sobe"
     AMENITY_CATEGORIES ||--o{ AMENITIES : "kategorija"
+    ACCOMMODATIONS ||--o{ ACCOMMODATION_AMENITIES : "sadržaji oglasa"
+    AMENITIES ||--o{ ACCOMMODATION_AMENITIES : "odabrani sadržaj"
+    ACCOMMODATIONS ||--o{ ACCOMMODATION_HOUSE_RULES : "pravila boravka"
 
     USERS {
         int Id PK
@@ -25,6 +28,7 @@ erDiagram
         int AccommodationTypeId FK
         string Name
         string RoomNumber "samo za hotel"
+        string Description
         int Capacity
         decimal BaseNightlyPrice
         int PublicationStatus
@@ -33,6 +37,24 @@ erDiagram
         int Id PK
         int AccommodationId FK, UK
         int CityId FK
+        string Street
+        string StreetNumber
+        string PostalCode
+        string ArrivalInstructions
+    }
+    ACCOMMODATION_AMENITIES {
+        int Id PK
+        int AccommodationId FK
+        int AmenityId FK
+        int Quantity
+        string GuestNote
+    }
+    ACCOMMODATION_HOUSE_RULES {
+        int Id PK
+        int AccommodationId FK
+        string RuleKind
+        string Decision
+        string GuestNote
     }
     HOTEL_ROOM_KEYS {
         int OwnerId
@@ -61,6 +83,9 @@ erDiagram
 | Sadržaj → kategorija | `Amenities.CategoryId → AmenityCategories.Id` |
 | Adresa → smještaj | `AccommodationAddresses.AccommodationId → Accommodations.Id`, jedinstven |
 | Adresa → grad | `AccommodationAddresses.CityId → Cities.Id` |
+| Sadržaj oglasa → smještaj | `AccommodationAmenities.AccommodationId → Accommodations.Id` |
+| Sadržaj oglasa → šifarnik | `AccommodationAmenities.AmenityId → Amenities.Id` |
+| Pravilo → smještaj | `AccommodationHouseRules.AccommodationId → Accommodations.Id` |
 
 ## Unos nacrta
 
@@ -82,7 +107,12 @@ Za hotelsku sobu `Accommodations.Name` čuva naziv hotela. Svaka soba ima vlasti
 
 - `GET /api/owner/accommodations/lookups` vraća prijavljenom vlasniku gradove iz #4 i vrste smještaja. Backend pri spremanju provjerava dostupnost grada i vrste.
 - Javni `GET /api/accommodations/catalog` vraća vrste smještaja i sadržaje. Polje `requiresRoomNumber` je uključeno samo za hotel. Svaki sadržaj ima identifikator i naziv kategorije.
-- Početni podaci obuhvataju 18 sadržaja u 6 kategorija. Nazivi su jedinstveni među neobrisanim zapisima unutar svakog šifarnika. Povezivanje sadržaja s konkretnim smještajem planirano je za #5, zajedno s unosom potpune adrese.
+- Početni podaci obuhvataju 18 sadržaja u 6 kategorija. Nazivi su jedinstveni među neobrisanim zapisima unutar svakog šifarnika.
+
+## Uređivanje vlastitih smještaja (#5)
+
+- `AccommodationAmenities` povezuje smještaj i sadržaj iz #3. Za svaki odabrani sadržaj moguće je upisati pozitivnu količinu i napomenu za gosta.
+- `AccommodationHouseRules` po kategoriji čuva odluku i opcionalnu napomenu. Svaka kategorija pravila i svaki sadržaj mogu se pojaviti samo jednom među aktivnim stavkama jednog oglasa.
 
 ## Nadogradnja baze
 
