@@ -2,6 +2,7 @@ using Market.Application.Common;
 using Market.Application.Modules.Accommodations.Queries;
 using Market.Domain.Entities.Accommodations;
 using Market.Domain.Entities.Locations;
+using Market.Domain.Entities.Reservations;
 using Market.Shared.Dtos;
 using Microsoft.Extensions.DependencyInjection;
 using System.Net;
@@ -30,17 +31,60 @@ public sealed class AccommodationEditIntegrationTests(CustomWebApplicationFactor
     }
 
     private static object Details(int[] content, bool includeRule = true, int city = MostarId, string street = "Glavna",
-        int quantity = 2, bool repeatRule = false)
+        int quantity = 2, bool repeatRule = false, int capacity = 4)
         => new
         {
             Name = "Uređena vikendica", CityId = city, AccommodationTypeId = 2,
-            Capacity = 4, BaseNightlyPrice = 125.50m, Description = "  Pogled na rijeku  ",
+            Capacity = capacity, BaseNightlyPrice = 125.50m, Description = "  Pogled na rijeku  ",
             Street = street, StreetNumber = "12A", PostalCode = "88000", ArrivalInstructions = "Plava vrata",
             Amenities = content.Select(id => new { AmenityId = id, Quantity = quantity, GuestNote = "  Za goste  " }),
             HouseRules = includeRule
                 ? Enumerable.Repeat(new { RuleKind = "Pets", Decision = "OnRequest", GuestNote = "Uz najavu" }, repeatRule ? 2 : 1).ToArray()
                 : []
         };
+
+    [Theory]
+    [InlineData(ReservationStatus.Confirmed, 5, true)]
+    [InlineData(ReservationStatus.Confirmed, 1, true)]
+    [InlineData(ReservationStatus.AwaitingPayment, 3, true)]
+    [InlineData(ReservationStatus.Confirmed, 0, false)]
+    [InlineData(ReservationStatus.Cancelled, 5, false)]
+    public async Task Only_current_and_future_reserved_stays_protect_city_and_capacity(
+        ReservationStatus status, int daysUntilDeparture, bool protectedStay)
+    {
+        using var owner = await factory.GetAuthenticatedClientAsync(FirstOwner, DemoPassword);
+        var uri = await CreateDraft(owner, $"Rezervacija {Guid.NewGuid():N}");
+        var draft = await owner.GetFromJsonAsync<OwnerAccommodationDetailsDto>(uri);
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<DatabaseContext>();
+        var listing = await db.Accommodations.SingleAsync(a => a.Id == draft!.Id);
+        listing.PublicationStatus = AccommodationPublicationStatus.Published;
+        listing.Capacity = 6;
+        var clock = scope.ServiceProvider.GetRequiredService<TimeProvider>();
+        var departure = DateOnly.FromDateTime(clock.GetLocalNow().DateTime).AddDays(daysUntilDeparture);
+        var guestId = await db.Users.Where(u => u.Email == "gost1@stayhub.test").Select(u => u.Id).SingleAsync();
+        db.Reservations.Add(new ReservationEntity
+        {
+            AccommodationId = listing.Id, GuestId = guestId, Status = status, GuestCount = 4,
+            CheckInDate = departure.AddDays(-2), CheckOutDate = departure
+        });
+        await db.SaveChangesAsync();
+
+        var expected = protectedStay ? HttpStatusCode.BadRequest : HttpStatusCode.NoContent;
+        using var move = await owner.PutAsJsonAsync(uri, Details([], city: MostarId, capacity: 6));
+        Assert.Equal(expected, move.StatusCode);
+        var afterMove = await owner.GetFromJsonAsync<OwnerAccommodationDetailsDto>(uri);
+        Assert.Equal(protectedStay ? SarajevoId : MostarId, afterMove!.CityId);
+
+        using var reduce = await owner.PutAsJsonAsync(uri, Details([], city: afterMove.CityId, capacity: 2));
+        Assert.Equal(expected, reduce.StatusCode);
+        var saved = await owner.GetFromJsonAsync<OwnerAccommodationDetailsDto>(uri);
+        Assert.Equal(afterMove.CityId, saved!.CityId);
+        Assert.Equal(protectedStay ? 6 : 2, saved.Capacity);
+
+        using var exact = await owner.PutAsJsonAsync(uri, Details([], city: afterMove.CityId, capacity: 4));
+        Assert.Equal(HttpStatusCode.NoContent, exact.StatusCode);
+    }
 
     [Fact]
     public async Task Owner_updates_private_address_amenities_and_rules_and_can_remove_and_reselect_them()
