@@ -1,5 +1,6 @@
 ﻿using Market.Domain.Entities.Accommodations;
 using Market.Domain.Entities.Reservations;
+using Microsoft.AspNetCore.Identity;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -8,13 +9,23 @@ namespace Market.Infrastructure.Database.Seeders
 {
     internal static class DemoAccommodationSeeder
     {
+        public const string GuestEmail = "gost1@stayhub.test";
         public static async Task SeedAsync(DatabaseContext context)
         {
+            var guest = await context.Users.SingleOrDefaultAsync(u => u.Email == GuestEmail);
+            if (guest is null)
+            {
+                guest = new MarketUserEntity { Firstname = "Demo", Lastname = "Gost", Email = GuestEmail };
+                guest.PasswordHash = new PasswordHasher<MarketUserEntity>()
+                    .HashPassword(guest, AccommodationOwnerSeeder.DemoPassword);
+                context.Users.Add(guest);
+                await context.SaveChangesAsync();
+            }
             if (await context.Accommodations.AnyAsync(a => a.Name == "Apartman Baščaršija"))
                 return;
 
             var owner = await context.Users.SingleAsync(u => u.Email == AccommodationOwnerSeeder.FirstOwnerEmail);
-            var guest = await context.Users.SingleAsync(u => u.Email == "nina.bijedic@email.com");
+            
             var today = DateOnly.FromDateTime(DateTime.UtcNow);
 
             var bascarsija = new AccommodationEntity
@@ -49,7 +60,7 @@ namespace Market.Infrastructure.Database.Seeders
             };
             var olimpik = new AccommodationEntity
             {
-                Name = "Olimpik Hotel",
+                Name = "Apartman Olimpik",
                 OwnerId = owner.Id,
                 AccommodationTypeId = 1,
                 Capacity = 4,
@@ -59,7 +70,7 @@ namespace Market.Infrastructure.Database.Seeders
             };
             var mostar = new AccommodationEntity
             {
-                Name = "Mostar Hotel",
+                Name = "Apartman Mostar",
                 OwnerId = owner.Id,
                 AccommodationTypeId = 1,
                 Capacity = 4,
@@ -81,7 +92,7 @@ namespace Market.Infrastructure.Database.Seeders
                 Status = ReservationStatus.Confirmed,
             });
             await context.SaveChangesAsync();
-
+             
         }
     }
     
