@@ -3,10 +3,15 @@ import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, FormGroupDirective, Validators } from '@angular/forms';
 import { PageEvent } from '@angular/material/paginator';
-import { Subscription } from 'rxjs';
+import { forkJoin, map, Subscription } from 'rxjs';
+import { TranslateService } from '@ngx-translate/core';
+import { buildDetailsForm, readDetails } from './accommodation-details-form';
 import {
   AccommodationLookups,
+  AmenityItem,
+  decisions,
   OwnerFilters,
+  ruleKinds,
   OwnerAccommodation,
   OwnerAccommodationsApiService,
 } from '../../../api-services/accommodations/owner-accommodations-api.service';
@@ -39,7 +44,10 @@ export class OwnerAccommodationsComponent implements OnInit {
   protected readonly lookupsError = signal('');
   protected readonly saveError = signal('');
 
+  private readonly translate = inject(TranslateService);
   protected readonly statuses = ['Draft', 'Published', 'Withdrawn', 'Archived'] as const;
+  protected readonly ruleKinds = ruleKinds;
+  protected readonly decisions = decisions;
   protected readonly filters = new FormGroup({
     search: new FormControl('', { nonNullable: true }),
     cityId: new FormControl<number | null>(null),
@@ -47,6 +55,13 @@ export class OwnerAccommodationsComponent implements OnInit {
     status: new FormControl<OwnerAccommodation['publicationStatus'] | null>(null),
   });
   private appliedFilters: OwnerFilters = this.filters.getRawValue();
+  protected readonly loadingDetails = signal(false);
+  protected readonly edited = signal(false);
+  protected readonly editor = signal<{
+    id: number;
+    catalog: AmenityItem[];
+    details: ReturnType<typeof buildDetailsForm>;
+  } | null>(null);
 
   protected readonly form = new FormGroup({
     name: new FormControl('', {
@@ -136,33 +151,80 @@ export class OwnerAccommodationsComponent implements OnInit {
     this.loadPage(1, this.page()?.pageSize ?? 10);
   }
 
+  protected edit(id: number): void {
+    if (this.saving() || this.loadingDetails()) return;
+    if (this.form.dirty && !window.confirm(this.translate.instant('OWNER_ACCOMMODATIONS.DISCARD'))) return;
+
+    this.loadingDetails.set(true);
+    this.saved.set(false);
+    this.listError.set('');
+    this.form.disable();
+    forkJoin({
+      data: this.api.getDetails(id),
+      catalog: this.api.getCatalog(),
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: ({data, catalog}) => {
+        this.saveError.set('');
+        this.editor.set({ id, catalog: catalog.amenities, details: buildDetailsForm(data, catalog.amenities) });
+        this.form.enable();
+        this.form.reset(data);
+        this.loadingDetails.set(false);
+        document.getElementById('create-draft-title')?.focus();
+      },
+      error: error => {
+        this.form.enable();
+        this.loadingDetails.set(false);
+        this.listError.set(getErrorMessage(error));
+      },
+    });
+  }
+
+  protected cancelEdit(draftForm: FormGroupDirective): void {
+    this.editor.set(null);
+    this.saveError.set('');
+    draftForm.resetForm();
+  }
+
   protected save(draftForm: FormGroupDirective): void {
-    if (this.saving() || !this.lookups()?.cities.length) return;
+    if (this.saving() || this.loadingDetails() || !this.lookups()?.cities.length) return;
 
     this.saved.set(false);
     this.saveError.set('');
+    const edit = this.editor();
     this.form.markAllAsTouched();
+    edit?.details.markAllAsTouched();
 
     const { name, cityId, accommodationTypeId, roomNumber, capacity, baseNightlyPrice } = this.form.getRawValue();
-    if (this.form.invalid || cityId === null || accommodationTypeId === null ||
+    if (this.form.invalid || edit?.details.invalid || cityId === null || accommodationTypeId === null ||
         capacity === null || baseNightlyPrice === null) return;
 
-    this.saving.set(true);
-    this.form.disable();
-    this.api.createDraft({
+    const draft = {
       name: name.trim(), cityId, accommodationTypeId, capacity, baseNightlyPrice,
       roomNumber: this.isHotel ? roomNumber?.trim() : null,
-    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    };
+    const saveRequest = edit
+      ? this.api.update(edit.id, { ...draft, ...readDetails(edit.details, edit.catalog) })
+      : this.api.createDraft(draft).pipe(map(() => undefined));
+    this.saving.set(true);
+    this.form.disable();
+    edit?.details.disable();
+    saveRequest.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: () => {
         this.form.enable();
+        this.edited.set(!!edit);
+        this.editor.set(null);
         draftForm.resetForm();
         this.saving.set(false);
         this.saved.set(true);
-        this.filterList(true);
+        if (edit) this.loadPage(this.page()?.currentPage ?? 1, this.page()?.pageSize ?? 10);
+        else this.filterList(true);
       },
       error: (error) => {
         this.form.enable();
-        this.saveError.set(applyServerErrors(this.form, error));
+        edit?.details.enable();
+        const message = applyServerErrors(this.form, error);
+        if (edit) applyServerErrors(edit.details, error);
+        this.saveError.set(message);
         this.saving.set(false);
       },
     });

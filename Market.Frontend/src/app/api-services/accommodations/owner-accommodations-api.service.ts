@@ -36,6 +36,28 @@ export interface OwnerFilters {
   status: OwnerAccommodation['publicationStatus'] | null;
 }
 
+export interface AmenityItem extends AccommodationLookupItem {
+  categoryId: number;
+  categoryName: string;
+}
+
+export const ruleKinds = ['Smoking', 'Pets', 'Parties', 'QuietHours', 'Children'] as const;
+export const decisions = ['Allowed', 'NotAllowed', 'OnRequest'] as const;
+
+export interface AccommodationDetails {
+  description: string | null;
+  street: string | null;
+  streetNumber: string | null;
+  postalCode: string | null;
+  arrivalInstructions: string | null;
+  amenities: { amenityId: number; quantity: number | null; guestNote: string | null }[];
+  houseRules: {
+    ruleKind: typeof ruleKinds[number];
+    decision: typeof decisions[number];
+    guestNote: string | null;
+  }[];
+}
+
 @Injectable({ providedIn: 'root' })
 export class OwnerAccommodationsApiService {
   private readonly http = inject(HttpClient);
@@ -47,6 +69,18 @@ export class OwnerAccommodationsApiService {
       if (value !== null && value !== '') params = params.set(key, value);
     }
     return this.http.get<PageResult<OwnerAccommodation>>(this.url, { params });
+  }
+
+  getDetails(id: number) {
+    return this.http.get<OwnerAccommodation & AccommodationDetails>(`${this.url}/${id}`);
+  }
+
+  getCatalog() {
+    return this.http.get<{ amenities: AmenityItem[] }>(`${environment.apiUrl}/api/accommodations/catalog`);
+  }
+
+  update(id: number, data: CreateAccommodationDraft & AccommodationDetails) {
+    return this.http.put<void>(`${this.url}/${id}`, data);
   }
 
   getLookups() {
