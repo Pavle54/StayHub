@@ -111,8 +111,14 @@ Za hotelsku sobu `Accommodations.Name` čuva naziv hotela. Svaka soba ima vlasti
 
 ## Uređivanje vlastitih smještaja (#5)
 
+Vlasnik u listi filtrira svoje smještaje po nazivu ili oznaci sobe (`search`), gradu (`cityId`), vrsti (`accommodationTypeId`) i statusu (`status`). Backend primjenjuje filtere prije brojanja i straničenja (`paging.page`, `paging.pageSize`).
+
+`GET /api/owner/accommodations/{id}` i `PUT /api/owner/accommodations/{id}` provjeravaju vlasnika preko prijavljenog naloga. Za uređivanje se uz podatke nacrta unose opis, ulica i kućni broj. Poštanski broj i upute za dolazak su opcionalni. Postojeći nacrti mogu se dopuniti nakon nadogradnje. Izmjena čuva status oglasa, a arhivirani oglas je zaključan za uređivanje.
+
 - `AccommodationAmenities` povezuje smještaj i sadržaj iz #3. Za svaki odabrani sadržaj moguće je upisati pozitivnu količinu i napomenu za gosta.
 - `AccommodationHouseRules` po kategoriji čuva odluku i opcionalnu napomenu. Svaka kategorija pravila i svaki sadržaj mogu se pojaviti samo jednom među aktivnim stavkama jednog oglasa.
+- Prilikom spremanja vlasnik šalje obje liste u cijelosti. Izostavljene stavke se logički brišu. Prazna lista uklanja sve odabire te vrste.
+- Tačna adresa i upute za dolazak dostupne su na vlasničkim detaljima. Lista oglasa sadrži samo `CityId` od podataka adrese. Gostujući tok pri javnom prikazu koristi grad, opis, odabrane sadržaje i pravila. Za otkrivanje pune adrese gostu potreban je dokaz da ima vlastitu potvrđenu rezervaciju tog smještaja.
 
 ## Nadogradnja baze
 

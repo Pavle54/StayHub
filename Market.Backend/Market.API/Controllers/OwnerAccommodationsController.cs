@@ -1,3 +1,4 @@
+using Market.Application.Modules.Accommodations.Commands.Update;
 using Market.Application.Modules.Accommodations.Commands.CreateDraft;
 using Market.Application.Modules.Accommodations.Queries;
 using Market.Shared.Constants;
@@ -15,12 +16,20 @@ public sealed class OwnerAccommodationsController(ISender sender) : ControllerBa
         => sender.Send(query, ct);
 
     [HttpGet("{id:int}")]
-    public Task<OwnerAccommodationDto> GetById(int id, CancellationToken ct)
+    public Task<OwnerAccommodationDetailsDto> GetById(int id, CancellationToken ct)
         => sender.Send(new GetOwnerAccommodationQuery(id), ct);
 
     [HttpGet("lookups")]
     public Task<AccommodationLookupsDto> GetLookups(CancellationToken ct)
         => sender.Send(new GetAccommodationLookupsQuery(), ct);
+
+    [HttpPut("{id:int}")]
+    public async Task<IActionResult> Update(int id, UpdateAccommodationCommand command, CancellationToken ct)
+    {
+        command.Id = id;
+        await sender.Send(command, ct);
+        return NoContent();
+    }
 
     [HttpPost]
     public async Task<IActionResult> CreateDraft(CreateAccommodationDraftCommand command, CancellationToken ct)
