@@ -4,6 +4,7 @@ using Market.Domain.Entities.Accommodations;
 using Market.Domain.Entities.Sales;
 using Market.Domain.Entities.Locations;
 using Market.Domain.Entities.Reservations;
+using Market.Domain.Entities.Companions;
 
 namespace Market.Infrastructure.Database;
 
@@ -31,6 +32,8 @@ public partial class DatabaseContext : DbContext, IAppDbContext
     public DbSet<CityEntity> Cities => Set<CityEntity>();
 
     public DbSet<ReservationEntity> Reservations => Set<ReservationEntity>();
+    
+    public DbSet<CompanionEntity> Companions => Set<CompanionEntity>();
 
     private readonly TimeProvider _clock;
     public DatabaseContext(DbContextOptions<DatabaseContext> options, TimeProvider clock) : base(options)

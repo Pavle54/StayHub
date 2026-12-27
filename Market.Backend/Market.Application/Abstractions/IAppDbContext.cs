@@ -3,6 +3,7 @@ using Market.Domain.Entities.Sales;
 using Market.Domain.Entities.Locations;
 using Market.Domain.Entities.Accommodations;
 using Market.Domain.Entities.Reservations;
+using Market.Domain.Entities.Companions;
 
 namespace Market.Application.Abstractions;
 
@@ -31,6 +32,8 @@ public interface IAppDbContext
     DbSet<CityEntity> Cities { get; }
 
     DbSet<ReservationEntity> Reservations { get; }
+
+    DbSet<CompanionEntity> Companions { get; }
 
     Task<int> SaveChangesAsync(CancellationToken ct);
 }
