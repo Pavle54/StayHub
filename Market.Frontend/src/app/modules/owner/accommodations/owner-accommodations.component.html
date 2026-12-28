@@ -5,7 +5,9 @@
   </header>
 
   <section class="panel" aria-labelledby="create-draft-title">
-    <h2 id="create-draft-title">{{ 'OWNER_ACCOMMODATIONS.NEW_DRAFT' | translate }}</h2>
+    <h2 id="create-draft-title" tabindex="-1">
+      {{ (editor() ? 'OWNER_ACCOMMODATIONS.EDIT_TITLE' : 'OWNER_ACCOMMODATIONS.NEW_DRAFT') | translate }}
+    </h2>
 
     @if (lookupsLoading()) {
       <mat-progress-bar mode="indeterminate" [attr.aria-label]="'OWNER_ACCOMMODATIONS.LOADING_LOOKUPS' | translate" />
@@ -65,15 +67,102 @@
           </mat-form-field>
         </div>
 
+        @if (editor(); as edit) {
+          @let details = edit.details;
+          <div [formGroup]="details">
+            <h3>{{ 'OWNER_ACCOMMODATIONS.DESCRIPTION' | translate }}</h3>
+            <mat-form-field appearance="outline" class="description">
+              <mat-label>{{ 'OWNER_ACCOMMODATIONS.DESCRIPTION' | translate }}</mat-label>
+              <textarea matInput formControlName="description" rows="4" maxlength="4000" required></textarea>
+              <mat-error><app-fit-field-error [control]="details.controls.description" /></mat-error>
+            </mat-form-field>
+            <h3>{{ 'OWNER_ACCOMMODATIONS.ADDRESS' | translate }}</h3>
+            <p class="hint">{{ 'OWNER_ACCOMMODATIONS.PRIVATE' | translate }}</p>
+            <div class="form-fields">
+            <mat-form-field appearance="outline">
+              <mat-label>{{ 'OWNER_ACCOMMODATIONS.STREET' | translate }}</mat-label>
+              <input matInput formControlName="street" maxlength="160" required autocomplete="address-line1" />
+              <mat-error><app-fit-field-error [control]="details.controls.street" /></mat-error>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>{{ 'OWNER_ACCOMMODATIONS.STREET_NUMBER' | translate }}</mat-label>
+              <input matInput formControlName="streetNumber" maxlength="20" required />
+              <mat-error><app-fit-field-error [control]="details.controls.streetNumber" /></mat-error>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>{{ 'OWNER_ACCOMMODATIONS.POSTAL' | translate }}</mat-label>
+              <input matInput formControlName="postalCode" maxlength="16" autocomplete="postal-code" />
+              <mat-error><app-fit-field-error [control]="details.controls.postalCode" /></mat-error>
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>{{ 'OWNER_ACCOMMODATIONS.ARRIVAL' | translate }}</mat-label>
+              <textarea matInput formControlName="arrivalInstructions" rows="2" maxlength="1000"></textarea>
+              <mat-error><app-fit-field-error [control]="details.controls.arrivalInstructions" /></mat-error>
+            </mat-form-field>
+            </div>
+            <h3>{{ 'OWNER_ACCOMMODATIONS.AMENITIES' | translate }}</h3>
+            <div formArrayName="amenities">
+              @for (item of edit.catalog; track item.id; let i = $index) {
+                @if (i === 0 || edit.catalog.at(i - 1)?.categoryId !== item.categoryId) {
+                  <h4>{{ item.categoryName }}</h4>
+                }
+                @let row = details.controls.amenities.at(i);
+                <div [formGroupName]="i" class="option-row">
+                  <mat-checkbox formControlName="selected"
+                    (change)="!$event.checked && row.reset({ selected: false, quantity: null, guestNote: '' })">{{ item.name }}</mat-checkbox>
+                  @if (row.controls.selected.value) {
+                    <mat-form-field appearance="outline">
+                      <mat-label>{{ 'OWNER_ACCOMMODATIONS.QUANTITY' | translate }}</mat-label>
+                      <input type="number" matInput formControlName="quantity" min="1" step="1" />
+                      <mat-error><app-fit-field-error [control]="row.controls.quantity" /></mat-error>
+                    </mat-form-field>
+                    <mat-form-field appearance="outline">
+                      <mat-label>{{ 'OWNER_ACCOMMODATIONS.GUEST_NOTE' | translate }}</mat-label>
+                      <input matInput formControlName="guestNote" maxlength="300" />
+                      <mat-error><app-fit-field-error [control]="row.controls.guestNote" /></mat-error>
+                    </mat-form-field>
+                  }
+                </div>
+              }
+            </div>
+            <h3>{{ 'OWNER_ACCOMMODATIONS.RULES' | translate }}</h3>
+            <div formArrayName="houseRules">
+              @for (kind of ruleKinds; track kind; let i = $index) {
+                @let row = details.controls.houseRules.at(i);
+                <div [formGroupName]="i" class="option-row">
+                  <mat-form-field appearance="outline" class="decision">
+                    <mat-label>{{ ('OWNER_ACCOMMODATIONS.RULE.' + kind) | translate }}</mat-label>
+                    <mat-select formControlName="decision"
+                      (selectionChange)="!$event.value && row.controls.guestNote.reset('')">
+                      <mat-option [value]="null">{{ 'OWNER_ACCOMMODATIONS.NOT_SET' | translate }}</mat-option>
+                      @for (choice of decisions; track choice) {
+                        <mat-option [value]="choice">{{ ('OWNER_ACCOMMODATIONS.DECISION.' + choice) | translate }}</mat-option>
+                      }
+                    </mat-select>
+                  </mat-form-field>
+                  @if (row.controls.decision.value) {
+                    <mat-form-field appearance="outline" class="rule-note">
+                      <mat-label>{{ 'OWNER_ACCOMMODATIONS.GUEST_NOTE' | translate }}</mat-label>
+                      <input matInput formControlName="guestNote" maxlength="300" />
+                      <mat-error><app-fit-field-error [control]="row.controls.guestNote" /></mat-error>
+                    </mat-form-field>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+          <button mat-button type="button" (click)="cancelEdit(draftForm)" [disabled]="saving()">{{ 'OWNER_ACCOMMODATIONS.CANCEL' | translate }}</button>
+        }
         <button mat-flat-button type="submit" [disabled]="saving() || !data.cities.length">
-          {{ (saving() ? 'OWNER_ACCOMMODATIONS.SAVING' : 'OWNER_ACCOMMODATIONS.SAVE') | translate }}
+          {{ (editor() ? (saving() ? 'OWNER_ACCOMMODATIONS.UPDATING' : 'OWNER_ACCOMMODATIONS.UPDATE')
+                       : (saving() ? 'OWNER_ACCOMMODATIONS.SAVING' : 'OWNER_ACCOMMODATIONS.SAVE')) | translate }}
         </button>
 
         @if (saveError()) {
           <p class="error" role="alert">{{ saveError() }}</p>
         }
         @if (saved()) {
-          <p class="success" role="status">{{ 'OWNER_ACCOMMODATIONS.SAVED' | translate }}</p>
+          <p class="success" role="status">{{ (edited() ? 'OWNER_ACCOMMODATIONS.UPDATED' : 'OWNER_ACCOMMODATIONS.SAVED') | translate }}</p>
         }
       </form>
     }
@@ -81,6 +170,48 @@
 
   <section class="panel" aria-labelledby="accommodation-list-title" [attr.aria-busy]="listLoading()">
     <h2 id="accommodation-list-title">{{ 'OWNER_ACCOMMODATIONS.LIST' | translate }}</h2>
+    @if (lookups(); as data) {
+      <form class="filters" [formGroup]="filters" (ngSubmit)="filterList()">
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'OWNER_ACCOMMODATIONS.SEARCH' | translate }}</mat-label>
+          <input matInput formControlName="search" type="search" maxlength="160" />
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'OWNER_ACCOMMODATIONS.CITY' | translate }}</mat-label>
+          <mat-select formControlName="cityId">
+            <mat-option [value]="null">{{ 'OWNER_ACCOMMODATIONS.ALL' | translate }}</mat-option>
+            @for (option of data.cities; track option.id) {
+              <mat-option [value]="option.id">{{ option.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'OWNER_ACCOMMODATIONS.TYPE' | translate }}</mat-label>
+          <mat-select formControlName="accommodationTypeId">
+            <mat-option [value]="null">{{ 'OWNER_ACCOMMODATIONS.ALL' | translate }}</mat-option>
+            @for (option of data.accommodationTypes; track option.id) {
+              <mat-option [value]="option.id">{{ option.name }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'OWNER_ACCOMMODATIONS.STATUS_LABEL' | translate }}</mat-label>
+          <mat-select formControlName="status">
+            <mat-option [value]="null">{{ 'OWNER_ACCOMMODATIONS.ALL' | translate }}</mat-option>
+            @for (option of statuses; track option) {
+              <mat-option [value]="option">{{ ('OWNER_ACCOMMODATIONS.STATUS.' + option) | translate }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <div>
+          <button mat-stroked-button type="submit">{{ 'OWNER_ACCOMMODATIONS.FILTER' | translate }}</button>
+          <button mat-button type="button" (click)="filterList(true)">{{ 'OWNER_ACCOMMODATIONS.CLEAR' | translate }}</button>
+        </div>
+      </form>
+    }
+    @if (loadingDetails()) {
+      <p role="status">{{ 'OWNER_ACCOMMODATIONS.LOADING_DETAILS' | translate }}</p>
+    }
     @if (listLoading()) {
       <mat-progress-bar mode="indeterminate" [attr.aria-label]="'OWNER_ACCOMMODATIONS.LOADING_LIST' | translate" />
     }
@@ -102,6 +233,7 @@
                 <th scope="col">{{ 'OWNER_ACCOMMODATIONS.CAPACITY' | translate }}</th>
                 <th scope="col">{{ 'OWNER_ACCOMMODATIONS.PRICE' | translate }}</th>
                 <th scope="col">{{ 'OWNER_ACCOMMODATIONS.STATUS_LABEL' | translate }}</th>
+                <th scope="col">{{ 'OWNER_ACCOMMODATIONS.ACTIONS' | translate }}</th>
               </tr>
             </thead>
             <tbody>
@@ -118,6 +250,14 @@
                   <td>{{ item.capacity }}</td>
                   <td>{{ item.baseNightlyPrice | number:'1.2-2' }} KM</td>
                   <td><span class="status">{{ ('OWNER_ACCOMMODATIONS.STATUS.' + item.publicationStatus) | translate }}</span></td>
+                  <td>
+                    @if (item.publicationStatus !== 'Archived') {
+                      <button type="button" mat-button (click)="edit(item.id)"
+                        [disabled]="saving() || loadingDetails() || !!editor() || !cityNames().size">
+                        {{ 'OWNER_ACCOMMODATIONS.EDIT' | translate }}
+                      </button>
+                    }
+                  </td>
                 </tr>
               }
             </tbody>
@@ -135,7 +275,7 @@
           />
         }
       } @else if (!listLoading()) {
-        <p class="empty">{{ 'OWNER_ACCOMMODATIONS.EMPTY' | translate }}</p>
+        <p class="empty">{{ (hasFilters() ? 'OWNER_ACCOMMODATIONS.NO_RESULTS' : 'OWNER_ACCOMMODATIONS.EMPTY') | translate }}</p>
       }
     }
   </section>

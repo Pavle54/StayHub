@@ -9,6 +9,8 @@ public sealed class AccommodationEntity : BaseEntity
     public const int RoomNumberMaxLength = 20;
 
     public string Name { get; set; } = string.Empty;
+    public const int DescriptionMaxLength = 4000;
+    public string? Description { get; set; }
     public string? RoomNumber { get; set; }
     public int OwnerId { get; set; }
     public MarketUserEntity Owner { get; set; } = null!;
@@ -18,4 +20,6 @@ public sealed class AccommodationEntity : BaseEntity
     public decimal BaseNightlyPrice { get; set; }
     public AccommodationPublicationStatus PublicationStatus { get; set; } = AccommodationPublicationStatus.Draft;
     public AccommodationAddressEntity Address { get; set; } = null!;
+    public List<AccommodationAmenityEntity> Amenities { get; } = [];
+    public List<AccommodationHouseRuleEntity> HouseRules { get; } = [];
 }
