@@ -120,6 +120,21 @@ Vlasnik u listi filtrira svoje smještaje po nazivu ili oznaci sobe (`search`), 
 - Prilikom spremanja vlasnik šalje obje liste u cijelosti. Izostavljene stavke se logički brišu. Prazna lista uklanja sve odabire te vrste.
 - Tačna adresa i upute za dolazak dostupne su na vlasničkim detaljima. Lista oglasa sadrži samo `CityId` od podataka adrese. Gostujući tok pri javnom prikazu koristi grad, opis, odabrane sadržaje i pravila. Za otkrivanje pune adrese gostu potreban je dokaz da ima vlastitu potvrđenu rezervaciju tog smještaja.
 
+## Objava i povlačenje oglasa (#6)
+
+Oglas koristi postojeći `Accommodation.PublicationStatus`. Za promjenu statusa API traži vlasničku ulogu i oglas prijavljenog vlasnika. Nema nove migracije.
+
+| Radnja na `/api/owner/accommodations/{id}` | Početni status | Rezultat |
+| --- | --- | --- |
+| `POST /publish` | `Draft` ili `Withdrawn` | `Published` nakon provjere podataka |
+| `POST /withdraw` | `Published` | `Withdrawn`, bez otkazivanja rezervacija |
+| `DELETE` | `Draft` bez rezervacija | Logičko brisanje (`IsDeleted`), odgovor `{"archived":false}` |
+| `DELETE` | `Withdrawn` ili `Draft` s historijom rezervacija | `Archived`, odgovor `{"archived":true}`. Oglas ostaje na vlasničkoj listi, zaključan za izmjene. |
+
+Objava zahtijeva naziv, vrstu, kapacitet, cijenu po noći, opis, grad, ulicu i kućni broj ili oznaku bb. Za hotel je obavezna oznaka sobe. Poštanski broj i upute za dolazak ostaju opcionalni. U javnu pretragu ulazi samo `Published` koji odgovara zadanim filterima i terminu.
+
+Objavljeni oglas treba prvo povući. Arhiviranje čuva vezu između smještaja i svih njegovih rezervacija. API vraća `404` za tuđi ili obrisani oglas i `409` za nepotpun oglas pri objavi ili nedozvoljenu promjenu statusa.
+
 ## Nadogradnja baze
 
 Prije #3 ID 2 označavao je kuću, a ID 3 sobu. Ako baza ima oglase tih vrsta, migracija `UpdateAccommodationTypesAndHotelRooms` se zaustavlja kako bi vlasnik prvo provjerio klasifikaciju postojećih oglasa.
