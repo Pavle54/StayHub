@@ -1,0 +1,23 @@
+@switch (listing().publicationStatus) {
+  @case ('Published') {
+    <button type="button" mat-button [disabled]="disabled()" (click)="confirm('withdraw')">
+      {{ 'OWNER_ACCOMMODATIONS.PUBLICATION.withdraw' | translate }}
+    </button>
+  }
+  @case ('Draft') {
+    <button type="button" mat-stroked-button [disabled]="disabled()" (click)="confirm('publish')">
+      {{ 'OWNER_ACCOMMODATIONS.PUBLICATION.publish' | translate }}
+    </button>
+    <button type="button" mat-button class="remove" [disabled]="disabled()" (click)="confirm('remove')">
+      {{ 'OWNER_ACCOMMODATIONS.PUBLICATION.remove' | translate }}
+    </button>
+  }
+  @case ('Withdrawn') {
+    <button type="button" mat-stroked-button [disabled]="disabled()" (click)="confirm('publish')">
+      {{ 'OWNER_ACCOMMODATIONS.PUBLICATION.republish' | translate }}
+    </button>
+    <button type="button" mat-button [disabled]="disabled()" (click)="confirm('remove')">
+      {{ 'OWNER_ACCOMMODATIONS.PUBLICATION.archive' | translate }}
+    </button>
+  }
+}

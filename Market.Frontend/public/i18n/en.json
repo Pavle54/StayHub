@@ -4,6 +4,21 @@
     "DESCRIPTION": "This is an example of localization."
   },
   "OWNER_ACCOMMODATIONS": {
+    "PUBLICATION": {
+      "publish": "Publish",
+      "republish": "Republish",
+      "withdraw": "Withdraw",
+      "remove": "Delete draft",
+      "archive": "Archive",
+      "publishConfirm": "Publish “{{name}}”? Guests will be able to find it when searching for available dates.",
+      "withdrawConfirm": "Withdraw “{{name}}” from search? Existing reservations will be kept. You can publish the listing again.",
+      "removeConfirm": "Delete the draft “{{name}}”? This cannot be undone. If it has reservations, it will be archived instead.",
+      "archiveConfirm": "Archive “{{name}}”? Reservations will be preserved. You will no longer be able to edit or republish the listing.",
+      "published": "“{{name}}” has been published.",
+      "withdrawn": "“{{name}}” has been withdrawn from search.",
+      "deleted": "Draft “{{name}}” has been deleted.",
+      "archived": "“{{name}}” has been archived. Reservation history has been preserved."
+    },
     "EDIT": "Edit",
     "EDIT_TITLE": "Edit accommodation",
     "UPDATE": "Save changes",
