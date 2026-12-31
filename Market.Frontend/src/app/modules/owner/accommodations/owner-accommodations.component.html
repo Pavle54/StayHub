@@ -153,7 +153,7 @@
           </div>
           <button mat-button type="button" (click)="cancelEdit(draftForm)" [disabled]="saving()">{{ 'OWNER_ACCOMMODATIONS.CANCEL' | translate }}</button>
         }
-        <button mat-flat-button type="submit" [disabled]="saving() || !data.cities.length">
+        <button mat-flat-button type="submit" [disabled]="saving() || changingId() !== null || !data.cities.length">
           {{ (editor() ? (saving() ? 'OWNER_ACCOMMODATIONS.UPDATING' : 'OWNER_ACCOMMODATIONS.UPDATE')
                        : (saving() ? 'OWNER_ACCOMMODATIONS.SAVING' : 'OWNER_ACCOMMODATIONS.SAVE')) | translate }}
         </button>
@@ -168,7 +168,7 @@
     }
   </section>
 
-  <section class="panel" aria-labelledby="accommodation-list-title" [attr.aria-busy]="listLoading()">
+  <section class="panel" aria-labelledby="accommodation-list-title" [attr.aria-busy]="listLoading() || changingId() !== null">
     <h2 id="accommodation-list-title">{{ 'OWNER_ACCOMMODATIONS.LIST' | translate }}</h2>
     @if (lookups(); as data) {
       <form class="filters" [formGroup]="filters" (ngSubmit)="filterList()">
@@ -212,7 +212,10 @@
     @if (loadingDetails()) {
       <p role="status">{{ 'OWNER_ACCOMMODATIONS.LOADING_DETAILS' | translate }}</p>
     }
-    @if (listLoading()) {
+    @if (actionMessage()) {
+      <p class="success" role="status">{{ actionMessage() }}</p>
+    }
+    @if (listLoading() || changingId() !== null) {
       <mat-progress-bar mode="indeterminate" [attr.aria-label]="'OWNER_ACCOMMODATIONS.LOADING_LIST' | translate" />
     }
     @if (listError()) {
@@ -252,10 +255,16 @@
                   <td><span class="status">{{ ('OWNER_ACCOMMODATIONS.STATUS.' + item.publicationStatus) | translate }}</span></td>
                   <td>
                     @if (item.publicationStatus !== 'Archived') {
-                      <button type="button" mat-button (click)="edit(item.id)"
-                        [disabled]="saving() || loadingDetails() || !!editor() || !cityNames().size">
-                        {{ 'OWNER_ACCOMMODATIONS.EDIT' | translate }}
-                      </button>
+                      <div class="listing-actions">
+                        <button type="button" mat-button (click)="edit(item.id)"
+                          [disabled]="actionsDisabled() || !cityNames().size">
+                          {{ 'OWNER_ACCOMMODATIONS.EDIT' | translate }}
+                        </button>
+                        <app-publication-actions [listing]="item" [disabled]="actionsDisabled()"
+                          (requested)="changePublication(item, $event)" />
+                      </div>
+                    } @else {
+                      <span aria-hidden="true">—</span>
                     }
                   </td>
                 </tr>
@@ -269,7 +278,7 @@
             [pageIndex]="list.currentPage - 1"
             [pageSize]="list.pageSize"
             [hidePageSize]="true"
-            [disabled]="listLoading()"
+            [disabled]="listLoading() || changingId() !== null"
             [attr.aria-label]="'OWNER_ACCOMMODATIONS.LIST' | translate"
             (page)="changePage($event)"
           />
