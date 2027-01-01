@@ -4,6 +4,21 @@
     "DESCRIPTION": "Ovo je primjer lokalizacije."
   },
   "OWNER_ACCOMMODATIONS": {
+    "PUBLICATION": {
+      "publish": "Objavi",
+      "republish": "Ponovo objavi",
+      "withdraw": "Povuci",
+      "remove": "Obriši nacrt",
+      "archive": "Arhiviraj",
+      "publishConfirm": "Želiš li objaviti „{{name}}“? Gosti će ga moći pronaći u pretrazi za dostupne termine.",
+      "withdrawConfirm": "Povući „{{name}}“ iz pretrage? Postojeće rezervacije ostaju sačuvane. Oglas možeš ponovo objaviti.",
+      "removeConfirm": "Obrisati nacrt „{{name}}“? Ovu radnju ne možeš poništiti. Ako postoje rezervacije, oglas će se arhivirati.",
+      "archiveConfirm": "Arhivirati „{{name}}“? Rezervacije ostaju sačuvane. Oglas više nećeš moći uređivati ni ponovo objaviti.",
+      "published": "Oglas „{{name}}“ je objavljen.",
+      "withdrawn": "Oglas „{{name}}“ je povučen iz pretrage.",
+      "deleted": "Nacrt „{{name}}“ je obrisan.",
+      "archived": "Oglas „{{name}}“ je arhiviran. Historija rezervacija je sačuvana."
+    },
     "EDIT": "Uredi",
     "EDIT_TITLE": "Uredi smještaj",
     "UPDATE": "Sačuvaj izmjene",

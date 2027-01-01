@@ -3,14 +3,16 @@ import { RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, FormGroupDirective, Validators } from '@angular/forms';
 import { PageEvent } from '@angular/material/paginator';
-import { forkJoin, map, Subscription } from 'rxjs';
+import { forkJoin, map, Observable, Subscription } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
+import { PublicationActionsComponent } from './publication-actions.component';
 import { buildDetailsForm, readDetails } from './accommodation-details-form';
 import {
   AccommodationLookups,
   AmenityItem,
   decisions,
   OwnerFilters,
+  PublicationAction,
   ruleKinds,
   OwnerAccommodation,
   OwnerAccommodationsApiService,
@@ -23,7 +25,7 @@ import { SharedModule } from '../../shared/shared-module';
 
 @Component({
   selector: 'app-owner-accommodations',
-  imports: [SharedModule, RouterLink],
+  imports: [SharedModule, RouterLink, PublicationActionsComponent],
   templateUrl: './owner-accommodations.component.html',
   styleUrl: './owner-accommodations.component.scss',
 })
@@ -41,6 +43,10 @@ export class OwnerAccommodationsComponent implements OnInit {
   protected readonly saving = signal(false);
   protected readonly saved = signal(false);
   protected readonly listError = signal('');
+  protected readonly changingId = signal<number | null>(null);
+  protected readonly actionMessage = signal('');
+  protected readonly actionsDisabled = computed(() =>
+    this.saving() || this.loadingDetails() || !!this.editor() || this.listLoading() || this.changingId() !== null);
   protected readonly lookupsError = signal('');
   protected readonly saveError = signal('');
 
@@ -145,14 +151,40 @@ export class OwnerAccommodationsComponent implements OnInit {
   }
 
   protected filterList(clear = false): void {
+    if (this.changingId() !== null) return;
+    this.actionMessage.set('');
     if (clear) this.filters.reset();
     const filters = this.filters.getRawValue();
     this.appliedFilters = { ...filters, search: filters.search.trim() };
     this.loadPage(1, this.page()?.pageSize ?? 10);
   }
 
+  protected changePublication(item: OwnerAccommodation, action: PublicationAction): void {
+    if (this.actionsDisabled()) return;
+
+    const request: Observable<string> = action === 'remove'
+      ? this.api.remove(item.id).pipe(map(result => result.archived ? 'archived' : 'deleted'))
+      : this.api.changePublication(item.id, action).pipe(map(() => action === 'publish' ? 'published' : 'withdrawn'));
+
+    this.changingId.set(item.id);
+    this.actionMessage.set('');
+    this.saved.set(false);
+    this.listError.set('');
+    request.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: result => {
+        this.changingId.set(null);
+        this.actionMessage.set(this.translate.instant('OWNER_ACCOMMODATIONS.PUBLICATION.' + result, { name: item.name }));
+        this.loadPage(this.page()?.currentPage ?? 1, this.page()?.pageSize ?? 10);
+      },
+      error: error => {
+        this.changingId.set(null);
+        this.listError.set(getErrorMessage(error));
+      },
+    });
+  }
+
   protected edit(id: number): void {
-    if (this.saving() || this.loadingDetails()) return;
+    if (this.actionsDisabled()) return;
     if (this.form.dirty && !window.confirm(this.translate.instant('OWNER_ACCOMMODATIONS.DISCARD'))) return;
 
     this.loadingDetails.set(true);
@@ -186,7 +218,7 @@ export class OwnerAccommodationsComponent implements OnInit {
   }
 
   protected save(draftForm: FormGroupDirective): void {
-    if (this.saving() || this.loadingDetails() || !this.lookups()?.cities.length) return;
+    if (this.changingId() !== null || this.saving() || this.loadingDetails() || !this.lookups()?.cities.length) return;
 
     this.saved.set(false);
     this.saveError.set('');
@@ -205,6 +237,7 @@ export class OwnerAccommodationsComponent implements OnInit {
     const saveRequest = edit
       ? this.api.update(edit.id, { ...draft, ...readDetails(edit.details, edit.catalog) })
       : this.api.createDraft(draft).pipe(map(() => undefined));
+    this.actionMessage.set('');
     this.saving.set(true);
     this.form.disable();
     edit?.details.disable();

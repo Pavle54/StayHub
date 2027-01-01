@@ -29,6 +29,12 @@ export interface OwnerAccommodation extends CreateAccommodationDraft {
   publicationStatus: 'Draft' | 'Published' | 'Withdrawn' | 'Archived';
 }
 
+export type PublicationAction = 'publish' | 'withdraw' | 'remove';
+
+export interface RemoveAccommodationResponse {
+  archived: boolean;
+}
+
 export interface OwnerFilters {
   search: string;
   cityId: number | null;
@@ -69,6 +75,14 @@ export class OwnerAccommodationsApiService {
       if (value !== null && value !== '') params = params.set(key, value);
     }
     return this.http.get<PageResult<OwnerAccommodation>>(this.url, { params });
+  }
+
+  changePublication(id: number, action: 'publish' | 'withdraw') {
+    return this.http.post<void>(`${this.url}/${id}/${action}`, null);
+  }
+
+  remove(id: number) {
+    return this.http.delete<RemoveAccommodationResponse>(`${this.url}/${id}`);
   }
 
   getDetails(id: number) {
