@@ -1,3 +1,4 @@
+using Market.Domain.Entities.Reservations;
 using Market.Domain.Entities.Accommodations;
 
 namespace Market.Application.Modules.Accommodations.Commands.Publication;
@@ -6,7 +7,7 @@ public enum PublicationAction { Publish, Withdraw, Remove }
 
 public sealed record ChangePublicationCommand(int Id, PublicationAction Action) : IRequest<AccommodationPublicationStatus?>;
 
-public sealed class ChangePublicationCommandHandler(IAppDbContext db, IAppCurrentUser currentUser)
+public sealed class ChangePublicationCommandHandler(IAppDbContext db, IAppCurrentUser currentUser, TimeProvider clock)
     : IRequestHandler<ChangePublicationCommand, AccommodationPublicationStatus?>
 {
     public async Task<AccommodationPublicationStatus?> Handle(ChangePublicationCommand request, CancellationToken ct)
@@ -32,17 +33,18 @@ public sealed class ChangePublicationCommandHandler(IAppDbContext db, IAppCurren
                 listing.PublicationStatus = AccommodationPublicationStatus.Withdrawn;
                 break;
 
-            case PublicationAction.Remove when status == AccommodationPublicationStatus.Draft:
-                // Even a cancelled or soft-deleted booking is part of the listing's history.
-                var hasHistory = await db.Reservations.IgnoreQueryFilters().AnyAsync(r => r.AccommodationId == listing.Id, ct);
-                if (AccommodationPublication.CanDeleteDraft(status, hasHistory))
+            case PublicationAction.Remove when status is AccommodationPublicationStatus.Draft or AccommodationPublicationStatus.Withdrawn:
+                var reservations = db.Reservations.Where(r => r.AccommodationId == listing.Id);
+                var today = DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
+                if (await reservations.AnyAsync(r => r.Status == ReservationStatus.Confirmed && r.CheckOutDate > today, ct))
+                    throw new MarketBusinessRuleException("accommodation.confirmedStay",
+                        "Oglas se može arhivirati tek nakon odlaska posljednjeg gosta s potvrđenom rezervacijom. Do tada možeš uređivati upute za dolazak.");
+
+                if (status == AccommodationPublicationStatus.Draft &&
+                    AccommodationPublication.CanDeleteDraft(status, await reservations.IgnoreQueryFilters().AnyAsync(ct)))
                     db.Accommodations.Remove(listing);
                 else
                     listing.PublicationStatus = AccommodationPublicationStatus.Archived;
-                break;
-
-            case PublicationAction.Remove when status == AccommodationPublicationStatus.Withdrawn:
-                listing.PublicationStatus = AccommodationPublicationStatus.Archived;
                 break;
 
             default:

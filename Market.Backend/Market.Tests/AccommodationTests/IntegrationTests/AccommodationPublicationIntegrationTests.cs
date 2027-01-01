@@ -108,9 +108,15 @@ public sealed class AccommodationPublicationIntegrationTests(CustomWebApplicatio
     }
 
     [Theory]
-    [InlineData(AccommodationPublicationStatus.Withdrawn, ReservationStatus.Confirmed)]
-    [InlineData(AccommodationPublicationStatus.Draft, ReservationStatus.Cancelled)]
-    public async Task Reservation_history_survives_removal(AccommodationPublicationStatus status, ReservationStatus bookingStatus)
+    [InlineData(AccommodationPublicationStatus.Withdrawn, ReservationStatus.Confirmed, 14, true)]
+    [InlineData(AccommodationPublicationStatus.Withdrawn, ReservationStatus.Confirmed, -1, true)]
+    [InlineData(AccommodationPublicationStatus.Draft, ReservationStatus.Confirmed, 14, true)]
+    [InlineData(AccommodationPublicationStatus.Withdrawn, ReservationStatus.Confirmed, -2, false)]
+    [InlineData(AccommodationPublicationStatus.Withdrawn, ReservationStatus.Confirmed, -4, false)]
+    [InlineData(AccommodationPublicationStatus.Withdrawn, ReservationStatus.Cancelled, 14, false)]
+    [InlineData(AccommodationPublicationStatus.Draft, ReservationStatus.Cancelled, 14, false)]
+    public async Task Removal_protects_confirmed_stays_until_departure_and_preserves_history(
+        AccommodationPublicationStatus status, ReservationStatus bookingStatus, int daysToArrival, bool blocked)
     {
         using var owner = await factory.GetAuthenticatedClientAsync("vlasnik1@stayhub.test", Password);
         var id = await Draft(owner);
@@ -119,7 +125,8 @@ public sealed class AccommodationPublicationIntegrationTests(CustomWebApplicatio
         var listing = await db.Accommodations.SingleAsync(x => x.Id == id);
         listing.PublicationStatus = status;
         var guestId = await db.Users.Where(x => x.Email == "gost1@stayhub.test").Select(x => x.Id).SingleAsync();
-        var start = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(14);
+        var clock = scope.ServiceProvider.GetRequiredService<TimeProvider>();
+        var start = DateOnly.FromDateTime(clock.GetLocalNow().DateTime).AddDays(daysToArrival);
         var reservation = new ReservationEntity
         {
             AccommodationId = id, GuestId = guestId, GuestCount = 2, Status = bookingStatus,
@@ -129,11 +136,20 @@ public sealed class AccommodationPublicationIntegrationTests(CustomWebApplicatio
         await db.SaveChangesAsync();
 
         using var result = await owner.DeleteAsync($"{Route}/{id}");
-        Assert.Equal(HttpStatusCode.OK, result.StatusCode);
-        Assert.True((await result.Content.ReadFromJsonAsync<Dictionary<string, bool>>())!["archived"]);
+        if (blocked)
+        {
+            Assert.Equal(HttpStatusCode.Conflict, result.StatusCode);
+            var error = await result.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+            Assert.Contains("potvrđenom rezervacijom", error.GetProperty("message").GetString());
+        }
+        else
+        {
+            Assert.Equal(HttpStatusCode.OK, result.StatusCode);
+            Assert.True((await result.Content.ReadFromJsonAsync<Dictionary<string, bool>>())!["archived"]);
+        }
         db.ChangeTracker.Clear();
         var saved = await db.Accommodations.SingleAsync(x => x.Id == id);
-        Assert.Equal(AccommodationPublicationStatus.Archived, saved.PublicationStatus);
+        Assert.Equal(blocked ? status : AccommodationPublicationStatus.Archived, saved.PublicationStatus);
         var preserved = await db.Reservations.SingleAsync(x => x.Id == reservation.Id);
         Assert.Equal(id, preserved.AccommodationId);
         Assert.Equal(bookingStatus, preserved.Status);

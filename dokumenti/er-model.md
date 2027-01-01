@@ -133,7 +133,7 @@ Oglas koristi postojeći `Accommodation.PublicationStatus`. Za promjenu statusa 
 
 Objava zahtijeva naziv, vrstu, kapacitet, cijenu po noći, opis, grad, ulicu i kućni broj ili oznaku bb. Za hotel je obavezna oznaka sobe. Poštanski broj i upute za dolazak ostaju opcionalni. U javnu pretragu ulazi samo `Published` koji odgovara zadanim filterima i terminu.
 
-Objavljeni oglas treba prvo povući. Arhiviranje čuva vezu između smještaja i svih njegovih rezervacija. API vraća `404` za tuđi ili obrisani oglas i `409` za nepotpun oglas pri objavi ili nedozvoljenu promjenu statusa.
+Objavljeni oglas treba prvo povući. Potvrđena rezervacija s datumom odlaska nakon današnjeg dana blokira arhiviranje i uklanjanje nacrta (`409`). Oglas ostaje dostupan vlasniku za izmjenu uputa za dolazak. Na dan odlaska arhiviranje je dozvoljeno ako nema drugih tekućih ili budućih potvrđenih boravaka. Arhiviranje čuva vezu između smještaja i svih njegovih rezervacija. API vraća `404` za tuđi ili obrisani oglas i `409` za nepotpun oglas pri objavi ili nedozvoljenu promjenu statusa.
 
 ## Nadogradnja baze
 
